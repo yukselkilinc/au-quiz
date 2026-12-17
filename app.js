@@ -162,8 +162,13 @@ function createMap(host,onPick,mode='state'){
       const el=svg.querySelector(`.main>.st[data-a="${s.a}"]`),b=el.getBBox(),[ex,ey]=EMB[s.flag||'AU'];
       const fh=Math.max(b.height,b.width/2),fw=2*fh;
       const [tx,ty]=(isExt(s)||s.a==='ACT'||s.a==='JBT')?[b.x+b.width/2,b.y+b.height/2]:s.c;
-      const x=Math.min(b.x,Math.max(b.x+b.width-fw,tx-ex*fw)),y=Math.min(b.y,Math.max(b.y+b.height-fh,ty-ey*fh));
-      const g=`<g class="fo" data-a="${s.a}" clip-path="url(#cp-${s.a})"><image href="${flagFile(s)}" x="${f1(x)}" y="${f1(y)}" width="${f1(fw)}" height="${f1(fh)}" preserveAspectRatio="none"/></g>`;
+      let x=Math.min(b.x,Math.max(b.x+b.width-fw,tx-ex*fw)),y=Math.min(b.y,Math.max(b.y+b.height-fh,ty-ey*fh)),under='';
+      let FW=fw,FH=fh;
+      if(s.a==='NSW'){FH=Math.max(b.height,b.width)*1.04;FW=2*FH;x=b.x+b.width-FW;y=b.y+(b.height-FH)/2;}   // jack hidden off the left edge
+      else if(s.a==='VIC'){FH=b.height*1.05;FW=2*FH;x=b.x-.5*FW-14;y=b.y+(b.height-FH)/2;
+        under=`<rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.width)}" height="${f1(b.height)}" fill="#012169"/>`;}
+      else if(s.a==='SA'){FH=fh*1.3;FW=2*FH;x=b.x+b.width-FW;y=Math.min(b.y,Math.max(b.y+b.height-FH,ty-ey*FH-50));}
+      const g=`<g class="fo" data-a="${s.a}" clip-path="url(#cp-${s.a})">${under}<image href="${flagFile(s)}" x="${f1(x)}" y="${f1(y)}" width="${f1(FW)}" height="${f1(FH)}" preserveAspectRatio="none"/></g>`;
       m+=g;
       if(s.a==='ACT'||s.a==='JBT'||s.a==='NSW')im+=g;      // also over the close-up
     }
