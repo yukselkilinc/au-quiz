@@ -92,6 +92,35 @@ for key, v in LAYOUT['ext'].items():
     ext_f[key] = fit_ext(geo['ext'][key], v['box'], flat=(key == 'AAT'), pad=30 if key != 'AAT' else 14)
     ext_paths[key] = path_of(geo['ext'][key], ext_f[key])
 
+# ---- Ext. Territory game layout: a shrunken mainland, every territory in its true direction, dotted lines with distances ----
+K2 = 0.5
+_mx = [U(*c) for k in ('NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT') for p in geo['ent'][k] for c in p['ring']]
+mbx0, mbx1 = min(p[0] for p in _mx), max(p[0] for p in _mx); mby0, mby1 = min(p[1] for p in _mx), max(p[1] for p in _mx)
+MAIN_C = (500, 520)
+TX2, TY2 = MAIN_C[0] - K2 * (mbx0 + mbx1) / 2, MAIN_C[1] - K2 * (mby0 + mby1) / 2
+def m2(p):
+    return (TX2 + K2 * p[0], TY2 + K2 * p[1])
+BOX2 = {'ACI': [300, 24, 160, 96], 'CX': [120, 136, 150, 104], 'CC': [10, 330, 150, 104], 'HIMI': [10, 640, 160, 120],
+        'AAT': [230, 920, 540, 138], 'NF': [838, 520, 150, 112], 'LHI': [826, 690, 160, 130], 'CSI': [782, 220, 206, 180]}
+ext2_f, ext2_d = {}, {}
+for key, b in BOX2.items():
+    ext2_f[key] = fit_ext(geo['ext'][key], b, flat=(key == 'AAT'), pad={'AAT': 14, 'CSI': 14, 'LHI': 18}.get(key, 28))
+    ext2_d[key] = path_of(geo['ext'][key], ext2_f[key])
+LINES2 = []
+for key, b in BOX2.items():
+    nr = geo['near'][key]
+    tx, ty = m2(ll2u(*nr['main']))
+    cx, cy = b[0] + b[2] / 2, b[1] + b[3] / 2
+    dx, dy = tx - cx, ty - cy
+    t = min((b[2] / 2) / abs(dx) if dx else 1e9, (b[3] / 2) / abs(dy) if dy else 1e9)
+    sx, sy = cx + dx * t, cy + dy * t
+    ang = math.degrees(math.atan2(ty - sy, tx - sx))
+    if ang > 90: ang -= 180
+    if ang <= -90: ang += 180
+    mx, my = (sx + tx) / 2, (sy + ty) / 2
+    LINES2.append({'a': key, 'x1': round(sx, 1), 'y1': round(sy, 1), 'x2': round(tx, 1), 'y2': round(ty, 1), 'tx': round(mx, 1), 'ty': round(my, 1), 'ang': round(ang, 1), 'km': int(round(nr['km'], -1))})
+LAYOUT['ext2'] = {'main': {'k': K2, 'tx': round(TX2, 1), 'ty': round(TY2, 1)}, 'boxes': {k: {'box': v} for k, v in BOX2.items()}, 'lines': LINES2}
+
 LABEL = {'NSW': (146.4, -32.4), 'VIC': (144.2, -36.9), 'QLD': (144.2, -22.6), 'SA': (135.2, -30.3), 'WA': (122.6, -25.6),
          'TAS': (146.6, -42.1), 'NT': (133.4, -19.4)}
 CITYLIST = []
@@ -120,6 +149,8 @@ for e in ENTITIES:
         bx, by, bw, bh = LAYOUT['ext'][a]['box']
         d['d'] = ext_paths[a]; d['c'] = [bx + bw / 2, by + bh - 12]
         d['cp'] = list(ext_f[a](*CAPLL[a])) if a in CAPLL else None
+        d['d2'] = ext2_d[a]; b2 = BOX2[a]; d['c2'] = [b2[0] + b2[2] / 2, b2[1] + b2[3] - 12]
+        d['cp2'] = list(ext2_f[a](*CAPLL[a])) if a in CAPLL else None
     STATES.append(d)
 LAYOUT['lead'] = {'ACT': list(ll2u(153.5, -36.9)), 'JBT': list(ll2u(154.4, -34.7))}
 

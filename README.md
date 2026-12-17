@@ -18,3 +18,8 @@ An Australian version of the US State Quiz: a vanilla-JS offline PWA (no build s
 - City flags (`cityflags/`) are only included where an open copy could be obtained: Melbourne (Abyssmanx, CC BY-SA 4.0), Brisbane (Lexicon, public domain), Adelaide (Villacastrojimeno, CC BY-SA 4.0), Perth (Villacastrojimeno, CC BY-SA 4.0; via vexyl-flags). To add another, put the image in `cityflags/`, set `CFLAG` in `tools/meta.py`, rebuild data and add it to `sw.js`.
 - Populations: states are ABS estimates at 30 Jun 2025; the small territories use the 2021 census; cities are ABS Significant Urban Area estimates for 2024 (2025 for Alice Springs and Port Hedland, council area for Maitland), shown rounded. The measures differ between places.
 - Lord Howe Island is part of New South Wales, not a territory; it is in the Ext. Territory game at the owner's request.
+
+## v3 notes
+- Ext. Territory game: the mainland is drawn small and each territory sits in its true direction from it, joined by a dotted line labelled with the approximate distance to the nearest state coast (computed from Natural Earth coastlines, rounded to 10 km; Coral Sea Islands measured from the reef centres).
+- Lord Howe Island is Natural Earth's outline, smoothed. The Coral Sea Islands are drawn as 14 reefs and cays at their approximate true positions, enlarged to be visible. The reef positions are from memory and Natural Earth minor islands, so treat them as approximate.
+- City flags (Sydney, Melbourne, Brisbane, Adelaide, Hobart, Cairns, Perth, Canberra) and the population show before the answer; the description appears only after.

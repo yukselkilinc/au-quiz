@@ -68,7 +68,8 @@ function confetti(n=90){
 
 /* ---------- map ---------- */
 const NS='http://www.w3.org/2000/svg';
-const {W:MW,H:MH,insets:INS,ext:EXT,lead:LEAD}=LAYOUT;
+const {W:MW,H:MH,insets:INS,ext:EXT,lead:LEAD,ext2:X2}=LAYOUT;
+const EXT2=X2.boxes;
 const ENTS_IN={SE:['NSW','ACT','JBT'],SEQ:['QLD','NSW']};
 const insetsFor=mode=>mode==='city'?['SE','SEQ']:mode==='state'||mode==='info'?['SE']:[];
 const mapIn=(id,p)=>{const {win:[wx,wy],box:[bx,by],k}=INS[id];return [bx+(p[0]-wx)*k,by+(p[1]-wy)*k]};
@@ -90,20 +91,21 @@ function cityDot(c,[x,y],big){
 const cityHalo=([x,y],c)=>`<circle class="csel" data-c="${c.n}" cx="${f1(x)}" cy="${f1(y)}" r="30"/>`;
 /* mode: 'state', 'city' and 'ext' are the three games, 'info' is the static labelled map on the Territories page */
 function mapSVG(mode){
-  const ins=insetsFor(mode),showExt=mode==='ext'||mode==='info';
+  const ins=insetsFor(mode),showExt=mode==='ext'||mode==='info',E2=mode==='ext',EB=E2?EXT2:EXT;
   const drawn=showExt?STATES:MAINS;
   const ctx=s=>mode==='ext'&&!isExt(s);
-  const shape=s=>`<path id="sh-${s.a}" class="st t-${s.kind}${ctx(s)?' ctx':''}"${ctx(s)?'':` data-a="${s.a}"`} d="${s.d}"/>`;
+  const shape=s=>`<path id="sh-${s.a}" class="st t-${s.kind}${ctx(s)?' ctx':''}"${ctx(s)?'':` data-a="${s.a}"`} d="${E2&&isExt(s)?s.d2:s.d}"/>`;
   const insetShape=a=>`<path class="st t-${BY[a].kind}" data-a="${a}" d="${BY[a].d}"/>`;
-  const boxes=showExt?EXTS.map(s=>{const [x,y,w,h]=EXT[s.a].box;return `<rect class="xb" data-a="${s.a}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`}).join(''):'';
+  const boxes=showExt?EXTS.map(s=>{const [x,y,w,h]=EB[s.a].box;return `<rect class="xb" data-a="${s.a}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`}).join(''):'';
   const clips=mode==='state'||mode==='ext'?drawn.filter(s=>!ctx(s)).map(s=>`<clipPath id="cp-${s.a}"><use href="#sh-${s.a}"/></clipPath>`).join(''):'';
+  const lines=E2?`<g class="elines">${X2.lines.map(l=>`<line class="eline" x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}"/><text class="ekm" transform="translate(${l.tx} ${l.ty}) rotate(${l.ang})" y="-8" text-anchor="middle">≈ ${l.km.toLocaleString('en-US')} km</text>`).join('')}</g>`:'';
   let dots='',insetDots='',halos='';
   if(mode==='state'){
     dots=MAINS.filter(s=>s.a!=='JBT').map(s=>s.a==='ACT'?`<polygon class="cap-dot star" data-a="ACT" points="${starPts(...s.cp,5.5)}"/>`:`<circle class="cap-dot" data-a="${s.a}" cx="${s.cp[0]}" cy="${s.cp[1]}" r="5"/>`).join('');
     insetDots=['ACT','NSW'].map(a=>{const p=mapIn('SE',BY[a].cp);return a==='ACT'?`<polygon class="cap-dot star" data-a="ACT" points="${starPts(p[0],p[1],11)}"/>`:`<circle class="cap-dot" data-a="${a}" cx="${f1(p[0])}" cy="${f1(p[1])}" r="6"/>`}).join('');
     const jp=mapIn('SE',BY.JBT.cp);halos=`<circle class="halo" data-a="JBT" cx="${f1(jp[0])}" cy="${f1(jp[1])}" r="11"/>`;
   }else if(mode==='ext'){
-    dots=EXTS.filter(s=>s.cp).map(s=>`<circle class="cap-dot" data-a="${s.a}" cx="${s.cp[0]}" cy="${s.cp[1]}" r="5"/>`).join('');
+    dots=EXTS.filter(s=>E2?s.cp2:s.cp).map(s=>`<circle class="cap-dot" data-a="${s.a}" cx="${(E2?s.cp2:s.cp)[0]}" cy="${(E2?s.cp2:s.cp)[1]}" r="5"/>`).join('');
   }else if(mode==='city'){
     dots=CITIES.map(c=>cityHalo(c.p,c)).join('')+CITIES.map(c=>cityDot(c,c.p,false)).join('');
     insetDots=ins.map(id=>CITIES.filter(c=>inWin(id,c.p)).map(c=>cityHalo(mapIn(id,c.p),c)+cityDot(c,mapIn(id,c.p),true)).join('')).join('');
@@ -118,13 +120,13 @@ function mapSVG(mode){
   return `<svg id="${mode==='info'?'infomap':'map'}" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="xMidYMid meet" aria-label="Map of Australia">
 <defs>${clips}</defs>
 <g id="world"><rect class="ocean" width="${MW}" height="${MH}" rx="18"/>${boxes}
-<g class="main">${drawn.map(shape).join('')}</g><g id="flags"></g>${dots}<g class="labels"></g>
+${lines}<g class="main">${E2?`<g class="ctxg" transform="translate(${X2.main.tx} ${X2.main.ty}) scale(${X2.main.k})">${drawn.filter(ctx).map(shape).join('')}</g>${drawn.filter(s=>!ctx(s)).map(shape).join('')}`:drawn.map(shape).join('')}</g><g id="flags"></g>${dots}<g class="labels"></g>
 ${insetsSvg}${halos}${insetDots}<g class="ilabels"></g></g></svg>`;
 }
 
 /* labels */
 const lblT=(cls,x,y,t,anchor='middle',key='')=>`<text class="${cls}" data-l="${key}" x="${f1(x)}" y="${f1(y)}" text-anchor="${anchor}">${t}</text>`;
-function stateLabel(a,full=false){          // -> [markup on the main map, markup over the close-up]
+function stateLabel(a,full=false,e2=false){          // -> [markup on the main map, markup over the close-up]
   const s=BY[a];
   if(a==='ACT'||a==='JBT'){
     const [lx,ly]=LEAD[a],[sx,sy]=a==='ACT'?s.c:s.cp;
@@ -135,7 +137,7 @@ function stateLabel(a,full=false){          // -> [markup on the main map, marku
   }
   if(isExt(s)){
     const t=full?(SHORT[a]||s.n):a;
-    return [lblT(full?'lbl xl xs':'lbl xl',s.c[0],s.c[1],t,'middle',a),''];
+    const c=e2?s.c2:s.c;return [lblT(full?'lbl xl xs':'lbl xl',c[0],c[1],t,'middle',a),''];
   }
   return [lblT('lbl',s.c[0],s.c[1],a,'middle',a),inWin('SE',s.c)?lblT('lbl',...mapIn('SE',s.c),a,'middle',a):''];
 }
@@ -185,7 +187,7 @@ function createMap(host,onPick,mode='state'){
   const insetAt=p=>insets.find(i=>p.x>=i.box[0]&&p.x<=i.box[0]+i.box[2]&&p.y>=i.box[1]&&p.y<=i.box[1]+i.box[3]);
   const inBox=(p,b)=>p.x>=b[0]&&p.x<=b[0]+b[2]&&p.y>=b[1]&&p.y<=b[1]+b[3];
   function hitState(p){
-    if(isExtMode){for(const a in EXT)if(inBox(p,EXT[a].box))return a;return null}
+    if(isExtMode){for(const a in EXT2)if(inBox(p,EXT2[a].box))return a;return null}
     const ins=insetAt(p);let q=p;
     if(ins){
       if(halo&&Math.hypot(p.x-+halo.getAttribute('cx'),p.y-+halo.getAttribute('cy'))<=+halo.getAttribute('r'))return 'JBT';
@@ -223,7 +225,7 @@ function createMap(host,onPick,mode='state'){
   const labelled=k=>!!svg.querySelector(`[data-l="${k}"]`);
   function label(k){
     if(labelled(k))return;
-    const [m,i]=isCity?cityLabel(k):stateLabel(k);
+    const [m,i]=isCity?cityLabel(k):stateLabel(k,false,isExtMode);
     mainLabels.insertAdjacentHTML('beforeend',m);insetLabels.insertAdjacentHTML('beforeend',i);
   }
   function select(k){
@@ -287,7 +289,7 @@ const cityVerdict=(ok,c,button)=>`<div class="verdict plain ${ok?'':'no'}"><div>
 const cityKind=c=>c.kind==='national'?`National capital, in the ${BY[c.st].n}`:c.kind==='state'?`Capital of ${BY[c.st].n}`:`City in ${BY[c.st].n}`;
 const cityCard=(c,shown)=>shown
   ?`<section class="card citycard${c.flag?' has-flag':''}">${c.flag?`<img class="cflag" data-zoom="city:${c.n}" src="${cityFlagFile(c)}" alt="Flag of ${c.n}" draggable="false">`:''}<div class="ctext"><h2>${c.n}<span class="abbr">${c.st}</span></h2><p class="facts"><b>${cityKind(c)}</b><span>${c.note}</span><span class="pop">${popLine(c)}</span></p></div></section>`
-  :`<section class="card citycard"><p class="ask">Slide on the map to find</p><h2 class="big-name">${c.n}</h2></section>`;
+  :`<section class="card citycard${c.flag?' has-flag':''}">${c.flag?`<img class="cflag" data-zoom="city:${c.n}" src="${cityFlagFile(c)}" alt="Flag of ${c.n}" draggable="false">`:''}<div class="ctext"><p class="ask">Slide on the map to find</p><h2 class="big-name">${c.n}</h2><p class="facts"><span class="pop">${popLine(c)}</span></p></div></section>`;
 
 const NSET=MAINS.filter(s=>s.quiz),QSET=STATES.filter(s=>s.quiz);          // nickname quiz: 8 states and territories; flag and capital: the 11 with a flag
 const MODE_SET={nick:NSET,flag:QSET,cap:QSET};

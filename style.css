@@ -288,3 +288,9 @@ html.at-home{background:#101a3f}html.at-home body{background:#0c1d33}html.at-hom
 .screen .card .art{justify-content:center}
 .row .info{line-height:1.35}
 .flagson .xb.done-ok,.flagson .xb.done-bad{fill:#f3f9fc}
+
+/* Ext. Territory map: shrunken mainland, dotted lines to each territory with the distance above them */
+.eline{stroke:#5f8294;stroke-width:1.6;stroke-dasharray:2 5;stroke-linecap:round;fill:none}
+.ekm{font:700 16px Overpass,system-ui,sans-serif;fill:#34566a;paint-order:stroke;stroke:#dcebf3;stroke-width:6px;stroke-linejoin:round}
+.ctxg .st{stroke-width:1.2}
+.citycard.has-flag .big-name{justify-content:flex-start}

@@ -87,6 +87,28 @@ for f in a0['features']:
         EXT['ACI'] = polys_of(f['geometry'])
     elif a == 'Heard Island and McDonald Islands':
         EXT['HIMI'] = polys_of(f['geometry'])
+
+# ---- better shapes -------------------------------------------------------------------------------
+def chaikin(pts, n=3):
+    for _ in range(n):
+        out = []
+        for i in range(len(pts) - 1):
+            (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+            out += [(.75 * x0 + .25 * x1, .75 * y0 + .25 * y1), (.25 * x0 + .75 * x1, .25 * y0 + .75 * y1)]
+        pts = out + [out[0]]
+    return pts
+# Lord Howe Island: Natural Earth gives only 16 corner points, so round them off into a natural crescent
+EXT['LHI'] = [Polygon(chaikin(list(EXT['LHI'][0].exterior.coords))).buffer(0)]
+# Coral Sea Islands: the Natural Earth polygon is a 4-point speck (Frederick Reef). The territory is really a scatter of
+# tiny reefs and cays, so draw each one at its true position, enlarged so it can be seen (name, lon, lat, rx, ry in degrees).
+CSI_REEFS = [('Osprey Reef', 146.58, -13.88, .42, .28), ('Bougainville Reef', 147.08, -15.5, .34, .24), ('Holmes Reef', 147.93, -16.45, .34, .24),
+             ('Flinders Reefs', 148.42, -17.7, .46, .26), ('Willis Island', 149.98, -16.29, .26, .26), ('Coringa-Herald Cays', 149.93, -16.93, .34, .26),
+             ('Lihou Reef', 151.67, -17.42, .55, .3), ('Marion Reef', 152.33, -19.17, .5, .3), ('Mellish Reef', 155.85, -17.42, .36, .26),
+             ('Frederick Reef', 154.39, -21.03, .34, .26), ('Saumarez Reef', 153.6, -21.85, .46, .28), ('Kenn Reef', 155.78, -21.27, .34, .26),
+             ('Wreck Reef', 155.3, -22.2, .42, .26), ('Cato Reef', 155.53, -23.25, .3, .26)]
+def blob(lon, lat, rx, ry, k=18):
+    return Polygon([(lon + rx * math.cos(2 * math.pi * i / k) * (1 + .12 * math.sin(3 * i + lon)), lat + ry * math.sin(2 * math.pi * i / k) * (1 + .12 * math.cos(2 * i + lat))) for i in range(k)])
+EXT['CSI'] = [blob(*r[1:]) for r in CSI_REEFS]
 geo['ext'] = {k: [ring(p) for p in v] for k, v in EXT.items()}
 
 # ---- Australian Antarctic Territory: Antarctica between 45E and 160E, minus Adelie Land (136E-142E) ---
@@ -102,6 +124,34 @@ def wedge(l0, l1, r=31.0):
 aat = pl.intersection(unary_union([wedge(45, 136), wedge(142, 160)])).simplify(0.12)
 geo['ext']['AAT'] = [{'ring': [[x, y] for x, y in p.exterior.coords], 'holes': []} for p in (aat.geoms if hasattr(aat, 'geoms') else [aat]) if p.area > 5]
 
+# ---- distance from each territory to the nearest Australian state coast (for the Ext. Territory map) ----
+import numpy as np
+from scipy.spatial import cKDTree
+from shapely import segmentize
+from shapely.geometry import box as sbox
+def xyz(lon, lat):
+    la, lo = np.radians(lat), np.radians(lon)
+    return np.c_[np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)]
+def coast_pts(polys, step=.04):
+    out = []
+    for p in polys:
+        out += list(segmentize(p.exterior, step).coords)
+    return np.array(out)
+main_ll = []
+for f in a1['features']:
+    pr = f['properties']
+    if pr.get('admin') == 'Australia' and KEYS.get(pr['name']) in ('NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT'):
+        main_ll += polys_of(f['geometry'])
+mp = coast_pts(main_ll); tree = cKDTree(xyz(mp[:, 0], mp[:, 1]))
+aat_ll = unary_union([Polygon(p.exterior).buffer(0) for p in polys_of(ant)]).intersection(unary_union([sbox(45, -90, 136, -60), sbox(142, -90, 160, -60)]))
+aat_pts = np.array([c for g in (aat_ll.geoms if hasattr(aat_ll, 'geoms') else [aat_ll]) for c in segmentize(g.exterior, .1).coords if c[1] > -78])
+geo['near'] = {}
+for k in list(EXT) + ['AAT']:
+    pts = aat_pts if k == 'AAT' else np.array([(r[1], r[2]) for r in CSI_REEFS]) if k == 'CSI' else coast_pts(EXT[k])
+    d, i = tree.query(xyz(pts[:, 0], pts[:, 1]))
+    j = int(np.argmin(d))
+    geo['near'][k] = {'km': round(float(2 * np.arcsin(min(1, d[j] / 2))) * 6371), 'main': [round(float(mp[i[j]][0]), 3), round(float(mp[i[j]][1]), 3)], 'isl': [round(float(pts[j][0]), 3), round(float(pts[j][1]), 3)]}
+print(geo['near'])
 geo['proj'] = {}
 geo['window'] = [min(p.bounds[0] for v in res.values() for p in v), min(p.bounds[1] for v in res.values() for p in v),
                  max(p.bounds[2] for v in res.values() for p in v), max(p.bounds[3] for v in res.values() for p in v)]
