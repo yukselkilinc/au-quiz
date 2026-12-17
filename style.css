@@ -287,3 +287,4 @@ html.at-home{background:#101a3f}html.at-home body{background:#0c1d33}html.at-hom
 .sign .exit b{font-size:clamp(15px,4.4vw,20px);line-height:1.1}
 .screen .card .art{justify-content:center}
 .row .info{line-height:1.35}
+.flagson .xb.done-ok,.flagson .xb.done-bad{fill:#f3f9fc}

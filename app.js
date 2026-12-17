@@ -96,7 +96,7 @@ function mapSVG(mode){
   const shape=s=>`<path id="sh-${s.a}" class="st t-${s.kind}${ctx(s)?' ctx':''}"${ctx(s)?'':` data-a="${s.a}"`} d="${s.d}"/>`;
   const insetShape=a=>`<path class="st t-${BY[a].kind}" data-a="${a}" d="${BY[a].d}"/>`;
   const boxes=showExt?EXTS.map(s=>{const [x,y,w,h]=EXT[s.a].box;return `<rect class="xb" data-a="${s.a}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`}).join(''):'';
-  const clips=mode==='state'||mode==='ext'?drawn.filter(s=>!ctx(s)&&s.a!=='ACT'&&s.a!=='JBT').map(s=>`<clipPath id="cp-${s.a}"><use href="#sh-${s.a}"/></clipPath>`).join(''):'';
+  const clips=mode==='state'||mode==='ext'?drawn.filter(s=>!ctx(s)).map(s=>`<clipPath id="cp-${s.a}"><use href="#sh-${s.a}"/></clipPath>`).join(''):'';
   let dots='',insetDots='',halos='';
   if(mode==='state'){
     dots=MAINS.filter(s=>s.a!=='JBT').map(s=>s.a==='ACT'?`<polygon class="cap-dot star" data-a="ACT" points="${starPts(...s.cp,5.5)}"/>`:`<circle class="cap-dot" data-a="${s.a}" cx="${s.cp[0]}" cy="${s.cp[1]}" r="5"/>`).join('');
@@ -113,13 +113,13 @@ function mapSVG(mode){
     return `<clipPath id="clip-${id}"><rect x="${wx}" y="${wy}" width="${ww}" height="${wh}"/></clipPath>
 <rect class="frame" x="${wx}" y="${wy}" width="${ww}" height="${wh}"/>
 <g id="inset-${id}"><rect class="sea" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/>
-<g transform="translate(${bx-wx*k} ${by-wy*k}) scale(${k})"><g clip-path="url(#clip-${id})">${ENTS_IN[id].map(insetShape).join('')}</g></g>
+<g transform="translate(${bx-wx*k} ${by-wy*k}) scale(${k})"><g clip-path="url(#clip-${id})">${ENTS_IN[id].map(insetShape).join('')}<g class="iflags"></g></g></g>
 <rect class="frame" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/></g>`}).join('');
   return `<svg id="${mode==='info'?'infomap':'map'}" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="xMidYMid meet" aria-label="Map of Australia">
 <defs>${clips}</defs>
 <g id="world"><rect class="ocean" width="${MW}" height="${MH}" rx="18"/>${boxes}
 <g class="main">${drawn.map(shape).join('')}</g><g id="flags"></g>${dots}<g class="labels"></g>
-${insetsSvg}${halos}${insetDots}<g id="iflags"></g><g class="ilabels"></g></g></svg>`;
+${insetsSvg}${halos}${insetDots}<g class="ilabels"></g></g></svg>`;
 }
 
 /* labels */
@@ -154,22 +154,21 @@ function createMap(host,onPick,mode='state'){
   const svg=$('#map',host),isCity=mode==='city',isExtMode=mode==='ext';
   const mainLabels=$('.labels',svg),insetLabels=$('.ilabels',svg);
   const insets=insetsFor(mode).map(id=>({id,...INS[id]}));
-  // Round badges and flag cut-outs: "Show flags" puts the flag (or, where the shape is too small, just its emblem) on the map.
+  // "Show flags": every place is filled edge to edge with its flag, cut to the border (nothing spills out, no land left uncovered).
+  // The flag is scaled just enough to cover the shape and slid so its emblem sits as near the middle as that allows.
   (function buildFlags(){
     let m='',im='';
-    const badge=(key,href,[ex,ey,er],cx,cy,R)=>{const Hi=R/er,Wi=2*Hi;
-      return `<g class="fo" data-a="${key}"><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R+2.5)}" fill="#fff"/><clipPath id="bc-${key}-${R|0}"><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}"/></clipPath><image clip-path="url(#bc-${key}-${R|0})" href="${href}" x="${f1(cx-ex*Wi)}" y="${f1(cy-ey*Hi)}" width="${f1(Wi)}" height="${f1(Hi)}" preserveAspectRatio="none"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" fill="none" stroke="#0005" stroke-width="1"/></g>`};
     for(const s of (isExtMode?EXTS:MAINS)){
-      if(s.a==='JBT')continue;
-      const el=svg.querySelector(`.main>.st[data-a="${s.a}"]`),b=el.getBBox(),emb=EMB[s.flag||'AU'],href=flagFile(s);
-      if(s.a==='ACT'){const p=mapIn('SE',[b.x+b.width/2,b.y+b.height/2]);im+=badge('ACT',href,emb,p[0],p[1],26);continue}
-      const small=Math.min(b.width,b.height);
-      if(!isExt(s)&&small>=110){          // big enough: the whole flag, cut to the shape, with its emblem well inside
-        const fw=Math.min(b.width*.62,b.height*1.24,230),fh=fw/2,[cx,cy]=s.c;
-        m+=`<g class="fo" data-a="${s.a}" clip-path="url(#cp-${s.a})"><image href="${href}" x="${f1(cx-fw/2)}" y="${f1(cy-fh/2)}" width="${f1(fw)}" height="${f1(fh)}" preserveAspectRatio="none"/></g>`;
-      }else m+=badge(s.a,href,emb,b.x+b.width/2,b.y+b.height/2,Math.max(18,Math.min(38,small*.42)));
+      const el=svg.querySelector(`.main>.st[data-a="${s.a}"]`),b=el.getBBox(),[ex,ey]=EMB[s.flag||'AU'];
+      const fh=Math.max(b.height,b.width/2),fw=2*fh;
+      const [tx,ty]=(isExt(s)||s.a==='ACT'||s.a==='JBT')?[b.x+b.width/2,b.y+b.height/2]:s.c;
+      const x=Math.min(b.x,Math.max(b.x+b.width-fw,tx-ex*fw)),y=Math.min(b.y,Math.max(b.y+b.height-fh,ty-ey*fh));
+      const g=`<g class="fo" data-a="${s.a}" clip-path="url(#cp-${s.a})"><image href="${flagFile(s)}" x="${f1(x)}" y="${f1(y)}" width="${f1(fw)}" height="${f1(fh)}" preserveAspectRatio="none"/></g>`;
+      m+=g;
+      if(s.a==='ACT'||s.a==='JBT'||s.a==='NSW')im+=g;      // also over the close-up
     }
-    $('#flags',svg).innerHTML=m;$('#iflags',svg).innerHTML=im;
+    $('#flags',svg).innerHTML=m;
+    const ic=$('.iflags',svg);if(ic)ic.innerHTML=im;
   })();
   const main=[...svg.querySelectorAll('.main>.st[data-a]')].filter(e=>!isExt(BY[e.dataset.a])).reverse();   // top-most first (ACT and Jervis Bay sit on top of NSW)
   const halo=$('.halo',svg);
@@ -256,7 +255,7 @@ function createMap(host,onPick,mode='state'){
     // Show places already used: tinted and labelled, and they cannot be picked again.
     // With flags on, a used place shows its flag (or emblem) and loses its capital dot and label.
     setDone(done,flags=false){
-      clearAll();blocked=new Set(Object.keys(done));
+      clearAll();blocked=new Set(Object.keys(done));svg.classList.toggle('flagson',flags);
       for(const [k,ok] of Object.entries(done)){
         mark(k,ok?'done-ok':'done-bad');
         if(!isCity&&flags)showFlag(k,true);else label(k);
