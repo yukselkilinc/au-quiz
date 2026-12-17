@@ -275,6 +275,7 @@ function createMap(host,onPick,mode='state'){
         if(!isCity&&flags)showFlag(k,true);else label(k);
       }
       if(current&&blocked.has(current))select(null);
+      else if(current)mark(current,'sel');      // clearAll wiped the highlight, so put it back
     },
     reveal(target,picked,flags=false){
       locked=true;end();mark(picked,'sel',false);
