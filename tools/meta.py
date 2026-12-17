@@ -197,7 +197,7 @@ CITIES += [
  dict(n='Wollongong', st='NSW', kind='town', lon=150.8931, lat=-34.4278, note='A steel and port city on the Illawarra coast south of Sydney, the third-largest city in New South Wales.'),
 ]
 # Official city flags that could be sourced openly (see README). Others are shown without a flag.
-CFLAG = {'Melbourne': 'Melbourne.webp', 'Brisbane': 'Brisbane.webp', 'Adelaide': 'Adelaide.webp', 'Perth': 'Perth.webp'}
+CFLAG = {'Melbourne': 'Melbourne.webp', 'Brisbane': 'Brisbane.webp', 'Adelaide': 'Adelaide.webp', 'Perth': 'Perth.webp', 'Sydney': 'Sydney.webp', 'Cairns': 'Cairns.webp', 'Canberra': 'Canberra.svg'}
 for c in CITIES:
     c['pop'], c['popnote'] = CPOP[c['n']]
     if c['n'] in CFLAG:
