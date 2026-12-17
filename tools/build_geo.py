@@ -109,6 +109,19 @@ CSI_REEFS = [('Osprey Reef', 146.58, -13.88, .42, .28), ('Bougainville Reef', 14
 def blob(lon, lat, rx, ry, k=18):
     return Polygon([(lon + rx * math.cos(2 * math.pi * i / k) * (1 + .12 * math.sin(3 * i + lon)), lat + ry * math.sin(2 * math.pi * i / k) * (1 + .12 * math.cos(2 * i + lat))) for i in range(k)])
 EXT['CSI'] = [blob(*r[1:]) for r in CSI_REEFS]
+# Ashmore and Cartier Islands: Natural Earth has only a 4-point box for Cartier and nothing for Ashmore, so these are drawn by hand:
+# Ashmore Reef as an oval reef flat with its lagoon and three islets, Cartier as a small reef, both at their approximate true
+# positions and slightly enlarged (the real Ashmore Reef is roughly 25 km long, Cartier's islet well under 1 km).
+def oval(lon, lat, rx, ry, rot=0.0, k=40, wob=0.08, ph=0.0):
+    c, sn = math.cos(math.radians(rot)), math.sin(math.radians(rot)); pts = []
+    for i in range(k):
+        t = 2 * math.pi * i / k; r = 1 + wob * math.sin(3 * t + ph) + wob * .6 * math.cos(5 * t + ph)
+        x, y = rx * math.cos(t) * r, ry * math.sin(t) * r
+        pts.append((lon + x * c - y * sn, lat + x * sn + y * c))
+    return pts
+ash = Polygon(oval(122.99, -12.25, .125, .06, -8, ph=.4), [oval(122.995, -12.252, .085, .03, -8, ph=1.3)])
+islets = [blob(122.945, -12.262, .014, .012, 10), blob(123.0, -12.247, .012, .01, 10), blob(123.06, -12.255, .015, .011, 10)]
+EXT['ACI'] = [ash] + islets + [Polygon(oval(123.55, -12.53, .055, .038, 20, k=24, wob=.1, ph=2.0))]
 geo['ext'] = {k: [ring(p) for p in v] for k, v in EXT.items()}
 
 # ---- Australian Antarctic Territory: Antarctica between 45E and 160E, minus Adelie Land (136E-142E) ---

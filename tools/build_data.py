@@ -100,11 +100,11 @@ MAIN_C = (500, 520)
 TX2, TY2 = MAIN_C[0] - K2 * (mbx0 + mbx1) / 2, MAIN_C[1] - K2 * (mby0 + mby1) / 2
 def m2(p):
     return (TX2 + K2 * p[0], TY2 + K2 * p[1])
-BOX2 = {'ACI': [300, 24, 160, 96], 'CX': [120, 136, 150, 104], 'CC': [10, 330, 150, 104], 'HIMI': [10, 640, 160, 120],
+BOX2 = {'ACI': [250, 20, 270, 104], 'CX': [120, 136, 150, 104], 'CC': [10, 330, 150, 104], 'HIMI': [10, 640, 160, 120],
         'AAT': [230, 920, 540, 138], 'NF': [838, 520, 150, 112], 'LHI': [826, 690, 160, 130], 'CSI': [782, 220, 206, 180]}
 ext2_f, ext2_d = {}, {}
 for key, b in BOX2.items():
-    ext2_f[key] = fit_ext(geo['ext'][key], b, flat=(key == 'AAT'), pad={'AAT': 14, 'CSI': 14, 'LHI': 18}.get(key, 28))
+    ext2_f[key] = fit_ext(geo['ext'][key], b, flat=(key == 'AAT'), pad={'AAT': 14, 'CSI': 14, 'LHI': 18, 'ACI': 14}.get(key, 28))
     ext2_d[key] = path_of(geo['ext'][key], ext2_f[key])
 LINES2 = []
 for key, b in BOX2.items():

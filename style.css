@@ -294,3 +294,5 @@ html.at-home{background:#101a3f}html.at-home body{background:#0c1d33}html.at-hom
 .ekm{font:700 16px Overpass,system-ui,sans-serif;fill:#34566a;paint-order:stroke;stroke:#dcebf3;stroke-width:6px;stroke-linejoin:round}
 .ctxg .st{stroke-width:1.2}
 .citycard.has-flag .big-name{justify-content:flex-start}
+.main>.st.t-external{fill-rule:evenodd}
+.flagson .main>.st.t-external{stroke:#fff;stroke-width:1.6;paint-order:stroke}

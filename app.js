@@ -97,7 +97,7 @@ function mapSVG(mode){
   const shape=s=>`<path id="sh-${s.a}" class="st t-${s.kind}${ctx(s)?' ctx':''}"${ctx(s)?'':` data-a="${s.a}"`} d="${E2&&isExt(s)?s.d2:s.d}"/>`;
   const insetShape=a=>`<path class="st t-${BY[a].kind}" data-a="${a}" d="${BY[a].d}"/>`;
   const boxes=showExt?EXTS.map(s=>{const [x,y,w,h]=EB[s.a].box;return `<rect class="xb" data-a="${s.a}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`}).join(''):'';
-  const clips=mode==='state'||mode==='ext'?drawn.filter(s=>!ctx(s)).map(s=>`<clipPath id="cp-${s.a}"><use href="#sh-${s.a}"/></clipPath>`).join(''):'';
+  const clips=(mode==='state'||mode==='ext'?drawn.filter(s=>!ctx(s)).map(s=>`<clipPath id="cp-${s.a}"><use href="#sh-${s.a}"/></clipPath>`).join(''):'')+(E2?EXTS.map(s=>{const [x,y,w,h]=EXT2[s.a].box;return `<clipPath id="cpb-${s.a}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/></clipPath>`}).join(''):'');
   const lines=E2?`<g class="elines">${X2.lines.map(l=>`<line class="eline" x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}"/><text class="ekm" transform="translate(${l.tx} ${l.ty}) rotate(${l.ang})" y="-8" text-anchor="middle">≈ ${l.km.toLocaleString('en-US')} km</text>`).join('')}</g>`:'';
   let dots='',insetDots='',halos='';
   if(mode==='state'){
@@ -119,7 +119,7 @@ function mapSVG(mode){
 <rect class="frame" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/></g>`}).join('');
   return `<svg id="${mode==='info'?'infomap':'map'}" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="xMidYMid meet" aria-label="Map of Australia">
 <defs>${clips}</defs>
-<g id="world"><rect class="ocean" width="${MW}" height="${MH}" rx="18"/>${boxes}
+<g id="world"><rect class="ocean" width="${MW}" height="${MH}" rx="18"/>${boxes}<g id="bflags"></g>
 ${lines}<g class="main">${E2?`<g class="ctxg" transform="translate(${X2.main.tx} ${X2.main.ty}) scale(${X2.main.k})">${drawn.filter(ctx).map(shape).join('')}</g>${drawn.filter(s=>!ctx(s)).map(shape).join('')}`:drawn.map(shape).join('')}</g><g id="flags"></g>${dots}<g class="labels"></g>
 ${insetsSvg}${halos}${insetDots}<g class="ilabels"></g></g></svg>`;
 }
@@ -159,9 +159,16 @@ function createMap(host,onPick,mode='state'){
   // "Show flags": every place is filled edge to edge with its flag, cut to the border (nothing spills out, no land left uncovered).
   // The flag is scaled just enough to cover the shape and slid so its emblem sits as near the middle as that allows.
   (function buildFlags(){
-    let m='',im='';
+    let m='',im='',bm='';
     for(const s of (isExtMode?EXTS:MAINS)){
-      const el=svg.querySelector(`.main>.st[data-a="${s.a}"]`),b=el.getBBox(),[ex,ey]=EMB[s.flag||'AU'];
+      const [ex,ey]=EMB[s.flag||'AU'];
+      if(isExtMode){          // Ext. Territory game: the flag fills the dashed box behind the island, the island is drawn on top of it
+        const [bx,by,bw,bh]=EXT2[s.a].box,fh=Math.max(bh,bw/2),fw=2*fh;
+        const x=Math.min(bx,Math.max(bx+bw-fw,bx+bw/2-ex*fw)),y=Math.min(by,Math.max(by+bh-fh,by+bh/2-ey*fh));
+        bm+=`<g class="fo" data-a="${s.a}" clip-path="url(#cpb-${s.a})"><image href="${flagFile(s)}" x="${f1(x)}" y="${f1(y)}" width="${f1(fw)}" height="${f1(fh)}" preserveAspectRatio="none"/></g>`;
+        continue;
+      }
+      const el=svg.querySelector(`.main>.st[data-a="${s.a}"]`),b=el.getBBox();
       const fh=Math.max(b.height,b.width/2),fw=2*fh;
       const [tx,ty]=(isExt(s)||s.a==='ACT'||s.a==='JBT')?[b.x+b.width/2,b.y+b.height/2]:s.c;
       let x=Math.min(b.x,Math.max(b.x+b.width-fw,tx-ex*fw)),y=Math.min(b.y,Math.max(b.y+b.height-fh,ty-ey*fh)),under='';
@@ -174,7 +181,7 @@ function createMap(host,onPick,mode='state'){
       m+=g;
       if(s.a==='ACT'||s.a==='JBT'||s.a==='NSW')im+=g;      // also over the close-up
     }
-    $('#flags',svg).innerHTML=m;
+    $('#flags',svg).innerHTML=m;const bf=$('#bflags',svg);if(bf)bf.innerHTML=bm;
     const ic=$('.iflags',svg);if(ic)ic.innerHTML=im;
   })();
   const main=[...svg.querySelectorAll('.main>.st[data-a]')].filter(e=>!isExt(BY[e.dataset.a])).reverse();   // top-most first (ACT and Jervis Bay sit on top of NSW)
