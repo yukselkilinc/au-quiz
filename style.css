@@ -295,4 +295,4 @@ html.at-home{background:#101a3f}html.at-home body{background:#0c1d33}html.at-hom
 .ctxg .st{stroke-width:1.2}
 .citycard.has-flag .big-name{justify-content:flex-start}
 .main>.st.t-external{fill-rule:evenodd}
-.flagson .main>.st.t-external{stroke:#fff;stroke-width:1.6;paint-order:stroke}
+.flagson .main>.st.t-external.done-ok,.flagson .main>.st.t-external.done-bad{fill:#ffe6c7;stroke:#17261f;stroke-width:1.5px;paint-order:normal}
