@@ -106,6 +106,8 @@ ext2_f, ext2_d = {}, {}
 for key, b in BOX2.items():
     ext2_f[key] = fit_ext(geo['ext'][key], b, flat=(key == 'AAT'), pad={'AAT': 14, 'CSI': 14, 'LHI': 18, 'ACI': 14}.get(key, 28))
     ext2_d[key] = path_of(geo['ext'][key], ext2_f[key])
+# Distances to the nearest mainland coast, fact-checked by the app's owner (replace the computed values)
+FACTCHECKED = {'ACI': 320, 'CX': 1550, 'CC': 2100, 'HIMI': 3850, 'AAT': 2550, 'NF': 1400, 'LHI': 570, 'CSI': 180}
 LINES2 = []
 for key, b in BOX2.items():
     nr = geo['near'][key]
@@ -118,7 +120,7 @@ for key, b in BOX2.items():
     if ang > 90: ang -= 180
     if ang <= -90: ang += 180
     mx, my = (sx + tx) / 2, (sy + ty) / 2
-    LINES2.append({'a': key, 'x1': round(sx, 1), 'y1': round(sy, 1), 'x2': round(tx, 1), 'y2': round(ty, 1), 'tx': round(mx, 1), 'ty': round(my, 1), 'ang': round(ang, 1), 'km': int(round(nr['km'], -1))})
+    LINES2.append({'a': key, 'x1': round(sx, 1), 'y1': round(sy, 1), 'x2': round(tx, 1), 'y2': round(ty, 1), 'tx': round(mx, 1), 'ty': round(my, 1), 'ang': round(ang, 1), 'km': FACTCHECKED[key]})
 LAYOUT['ext2'] = {'main': {'k': K2, 'tx': round(TX2, 1), 'ty': round(TY2, 1)}, 'boxes': {k: {'box': v} for k, v in BOX2.items()}, 'lines': LINES2}
 
 LABEL = {'NSW': (146.4, -32.4), 'VIC': (144.2, -36.9), 'QLD': (144.2, -22.6), 'SA': (135.2, -30.3), 'WA': (122.6, -25.6),
