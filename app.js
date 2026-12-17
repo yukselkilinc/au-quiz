@@ -49,7 +49,7 @@ document.addEventListener('click',e=>{
     const s=BY[img.dataset.zoom],kind=img.dataset.kind,secret=img.dataset.secret;
     const sub=kind==='flag'?(s.flag?`${kindName(s)} flag`:'No flag of its own: it uses the Australian national flag'):s.plate.fmt;
     html=`<img class="${kind}" src="${kind==='flag'?flagFile(s):plateFile(s)}" alt=""><b>${secret?'Which one?':s.n}</b><span>${sub}</span>
-${kind==='plate'?`<small>Illustration, not a photo.${s.plate.approx?' The exact design is not confirmed.':''}</small>`:''}`;
+${kind==='plate'&&s.plate.illus?`<small>Drawn to match the ACT design, not a photo.</small>`:''}`;
   }
   document.body.insertAdjacentHTML('beforeend',`<div id="viewer" role="dialog">${html}<em>Tap to close</em></div>`);
 });

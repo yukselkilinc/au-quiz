@@ -8,7 +8,7 @@ Flags   : cropped from the reference screenshot the owner supplied (NSW, VIC, QL
 Plates  : illustrations drawn here and rendered by headless Chrome (Wikimedia photos are not reachable from the build box).
 Icons   : drawn here.
 """
-import subprocess, pathlib, sys, math, base64, shutil, os
+import re, subprocess, pathlib, sys, math, base64, shutil, os
 import numpy as np
 from PIL import Image
 
@@ -149,18 +149,42 @@ def plate_svg(p, tag):
             f'{screws}{top}{el}{leg_el}</svg>')
 
 
+def plate_jbt():
+    """Jervis Bay Territory plate, drawn by hand on the ACT design: blue on white, ACT above, the territory's name below."""
+    fg, bg = '#1f4fe0', '#f6f7f9'
+    el, fs = serial_el('YJJ·62A', 186, fg, 318, 72)
+    base = 96
+    el = el.replace('__Y__', str(base))
+    def dia(m):
+        cx, cy, r = float(m.group(1)), base - fs * .3, fs * .1
+        return f'<polygon points="{cx:.1f},{cy - r * 1.5:.1f} {cx + r * 1.1:.1f},{cy:.1f} {cx:.1f},{cy + r * 1.5:.1f} {cx - r * 1.1:.1f},{cy:.1f}" fill="{fg}"/>'
+    el = re.sub(r'<circle cx="([\d.]+)" cy="__DY__" r="[\d.]+" fill="[^"]+"/>', dia, el)
+    holes = ''.join(f'<circle cx="{x}" cy="{y}" r="2.6" fill="#1b1f27"/>' for x, y in [(11, 11), (361, 11), (11, 123), (361, 123), (96, 10), (268, 10)])
+    screws = ''.join(f'<g><circle cx="{x}" cy="11" r="5.2" fill="#c9ced4" stroke="#8d949b" stroke-width=".8"/><path d="M{x - 2.6},11 h5.2 M{x},8.4 v5.2" stroke="#7d848b" stroke-width="1"/></g>' for x in (122, 248))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 134" width="372" height="134">'
+            f'<rect x="1" y="1" width="370" height="132" rx="11" fill="{fg}"/>'
+            f'<rect x="5.5" y="5.5" width="361" height="123" rx="8" fill="{bg}"/>'
+            f'{holes}{screws}'
+            f'<text x="186" y="29" text-anchor="middle" font-family="Overpass" font-weight="700" font-size="15" letter-spacing="3.5" fill="{fg}">ACT</text>'
+            f'{el}'
+            f'<text x="186" y="121" text-anchor="middle" font-family="Overpass" font-weight="700" font-size="14" fill="{fg}" textLength="226" lengthAdjust="spacingAndGlyphs">JERVIS BAY TERRITORY</text>'
+            '</svg>')
+
+
 def plates():
     sys.path.insert(0, str(ROOT / 'tools'))
     from meta import ENTITIES
     for e in ENTITIES:
         a = e['a']
-        svg = plate_svg(e['plate'], a)
+        if not (e.get('plate') and e['plate'].get('illus')):
+            continue                                   # the other plates are real photos, not generated
+        svg = plate_jbt() if a == 'JBT' else plate_svg(e['plate'], a)
         (SCR / f'p_{a}.svg').write_text(svg)
         html = SCR / f'p_{a}.html'
         html.write_text(f'<html><head><style>@font-face{{font-family:Overpass;font-weight:900;src:url(data:font/woff2;base64,{FONT})}}'
                         f'@font-face{{font-family:Overpass;font-weight:700;src:url(data:font/woff2;base64,{FONT7})}}'
                         f'html,body{{margin:0;background:transparent}}svg{{display:block}}</style></head><body>{svg}</body></html>')
-        chrome_shot(html, SCR / f'p_{a}.png', 372, 134, 2)
+        chrome_shot(html, SCR / f'p_{a}.png', 372, 134, 4)
         Image.open(SCR / f'p_{a}.png').convert('RGBA').save(ROOT / f'plates/{a}.webp', quality=90, method=6)
 
 

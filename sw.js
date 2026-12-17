@@ -1,6 +1,6 @@
 // Offline cache. Bump VERSION whenever any file changes; bump IMAGES only when pictures change.
-const VERSION='au-quiz-v9',IMAGES='au-quiz-img-4';
-const ABBR='NSW VIC QLD SA WA TAS NT ACT JBT NF CX CC'.split(' ');
+const VERSION='au-quiz-v10',IMAGES='au-quiz-img-5';
+const ABBR='NSW VIC QLD SA WA TAS NT ACT JBT'.split(' ');
 const CITYFLAGS=['Melbourne.webp','Brisbane.webp','Adelaide.webp','Perth.webp','Sydney.webp','Cairns.webp','Canberra.svg','Hobart.webp'];
 const FLAGS='NSW VIC QLD SA WA TAS NT ACT NF CX CC'.split(' ');
 const SHELL=['./','index.html','style.css','app.js','data.js','scene.js','flags/AU.svg','fonts/overpass-latin-700-normal.woff2','fonts/overpass-latin-900-normal.woff2','fonts/pacifico-latin-400-normal.woff2','manifest.webmanifest','icons/icon-180-v1.png','icons/icon-192-v1.png','icons/icon-512-v1.png'];
