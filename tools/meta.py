@@ -126,14 +126,81 @@ CITIES = [
  dict(n='Townsville', st='QLD', kind='town', lon=146.8169, lat=-19.2590, note='Founded in 1864 by Robert Towns and John Melton Black. Magnetic Island sits just offshore.'),
 ]
 
-# territories that are shown for reference but are not asked in the games
-EXTRA_TERRITORIES = [
- dict(n='Ashmore and Cartier Islands', where='Timor Sea, off the north-west coast', since='1934',
-      text='Tiny uninhabited reef islands. Britain gave them to Australia in 1934. They are a marine reserve and a base for border patrols.'),
- dict(n='Coral Sea Islands Territory', where='Coral Sea, off the Queensland coast', since='1969',
-      text='Scattered reefs and cays over a large stretch of ocean, including Willis Island with its weather station. It has no permanent residents.'),
- dict(n='Heard Island and McDonald Islands', where='Southern Ocean, about 4,000 km south-west of Perth', since='1947',
-      text='Remote, glaciated volcanic islands with Australia’s only active volcano, Big Ben. Transferred from Britain in 1947. Uninhabited and a World Heritage Site.'),
- dict(n='Australian Antarctic Territory', where='Antarctica', since='1933',
-      text='About 42% of Antarctica, the largest territory Australia claims. Britain handed it over in 1933. Under the Antarctic Treaty, claims are put on hold and only research stations are allowed.'),
+
+# ---- additions ---------------------------------------------------------------------------------------
+# Extra nicknames: what residents are called. Shown on the card and used as clues in the Nickname quiz.
+PEOPLE = {'QLD': 'Banana Benders', 'SA': 'Crow Eaters', 'WA': 'Sandgropers', 'TAS': 'Taswegians'}
+for e in ENTITIES:
+    if e['a'] in PEOPLE:
+        e['nicks'].append([PEOPLE[e['a']], 'people'])
+        e['nick'] += ' · ' + PEOPLE[e['a']]
+
+# Population: ABS estimated resident population at 30 Jun 2025 (rounded to the nearest thousand by the source) for states;
+# 2021 census for the small territories.
+POP = {
+ 'NSW': (8594000, '30 Jun 2025'), 'VIC': (7074000, '30 Jun 2025'), 'QLD': (5670000, '30 Jun 2025'), 'SA': (1902000, '30 Jun 2025'),
+ 'WA': (3044000, '30 Jun 2025'), 'TAS': (576000, '30 Jun 2025'), 'NT': (264000, '30 Jun 2025'), 'ACT': (485000, '30 Jun 2025'),
+ 'JBT': (None, 'A few hundred people'), 'NF': (2188, '2021 census'), 'CX': (1692, '2021 census'), 'CC': (593, '2021 census'),
+}
+for e in ENTITIES:
+    if e['a'] in POP:
+        e['pop'], e['popnote'] = POP[e['a']]
+
+ENTITIES += [
+ dict(a='LHI', n='Lord Howe Island', kind='external', quiz=False, flag=None, kindname='Part of New South Wales', sincelabel='Settled since',
+      nick='World Heritage island', nicks=[['World Heritage island', '']], cap='', since='1834',
+      how='A volcanic island group about 600 km north-east of Sydney. It is part of New South Wales, not a territory, and has no flag of its own. Only 400 visitors are allowed at a time.',
+      hist=[['17 Feb 1788', 'Sighted by Lieutenant Henry Lidgbird Ball on the way to Norfolk Island.'],
+            ['1834', 'The first permanent settlers arrive.'],
+            ['1982', 'The island group is listed as a World Heritage Site for its unique wildlife and scenery.']],
+      pop=382, popnote='2021 census', plate=None),
+ dict(a='HIMI', n='Heard Island and McDonald Islands', kind='external', quiz=False, flag=None, sincelabel='Australian since',
+      nick='Glaciated volcanoes', nicks=[['Glaciated volcanoes', '']], cap='', since='1947',
+      how='External territory in the Southern Ocean, about 4,000 km south-west of Perth. Uninhabited. It has an active volcano, Big Ben, whose summit Mawson Peak is the highest point in Australian territory. It uses the Australian national flag.',
+      hist=[['1853–54', 'Heard Island is sighted by Captain John Heard in 1853 and the McDonald Islands by Captain William McDonald in 1854.'],
+            ['1947', 'Britain transfers the islands to Australia, and a research station opens on Heard Island.'],
+            ['1997', 'Listed as a World Heritage Site.']],
+      pop=0, popnote='Uninhabited', plate=None),
+ dict(a='ACI', n='Ashmore and Cartier Islands', kind='external', quiz=False, flag=None, sincelabel='Australian since',
+      nick='Reef islands', nicks=[['Reef islands', '']], cap='', since='1934',
+      how='Tiny uninhabited reef islands in the Timor Sea, off the north-west coast. A marine reserve and a base for border patrols. It uses the Australian national flag.',
+      hist=[['1811', 'Ashmore Reef is named after Captain Samuel Ashmore.'],
+            ['1934', 'Britain hands the islands to Australia.']],
+      pop=0, popnote='Uninhabited', plate=None),
+ dict(a='CSI', n='Coral Sea Islands', kind='external', quiz=False, flag=None, sincelabel='Australian since',
+      nick='Reefs and cays', nicks=[['Reefs and cays', '']], cap='', since='1969',
+      how='Scattered reefs and cays across a large stretch of the Coral Sea, off Queensland. Willis Island has a weather station. It uses the Australian national flag.',
+      hist=[['1921', 'A weather station is set up on Willis Island.'],
+            ['1969', 'The Coral Sea Islands Territory is created.']],
+      pop=0, popnote='No permanent residents', plate=None),
+ dict(a='AAT', n='Australian Antarctic Territory', kind='external', quiz=False, flag=None, sincelabel='Australian since',
+      nick='The Ice', nicks=[['The Ice', '']], cap='', since='1933',
+      how='About 42% of Antarctica, nearly 5.9 million square kilometres. Britain handed it to Australia in 1933 (in force 1936). Under the Antarctic Treaty, claims are on hold. It uses the Australian national flag.',
+      hist=[['1933', 'Britain puts the territory under Australian authority.'],
+            ['1954', 'Mawson, the first Australian station on the continent, opens.'],
+            ['1959', 'The Antarctic Treaty is signed. Claims are frozen and only peaceful research is allowed.']],
+      pop=0, popnote='No permanent residents, only researchers at three year-round stations', plate=None),
 ]
+
+# City populations: ABS Significant Urban Areas, 2024 preliminary estimates as reported by id.com.au (rounded in the app).
+CPOP = {'Sydney': (5143256, 'urban area, 2024'), 'Melbourne': (5245182, 'urban area, 2024'), 'Brisbane': (2693649, 'urban area, 2024'),
+ 'Perth': (2363562, 'urban area, 2024'), 'Adelaide': (1449366, 'urban area, 2024'), 'Gold Coast': (750997, 'urban area with Tweed Heads, 2024'),
+ 'Newcastle': (534033, 'urban area with Maitland, 2024'), 'Canberra': (510641, 'urban area with Queanbeyan, 2024'),
+ 'Sunshine Coast': (417982, 'urban area, 2024'), 'Wollongong': (318258, 'urban area, 2024'), 'Hobart': (233592, 'urban area, 2024'),
+ 'Townsville': (189356, 'urban area, 2024'), 'Cairns': (163214, 'urban area, 2024'), 'Darwin': (138567, 'urban area, 2024'),
+ 'Kalgoorlie-Boulder': (30719, 'urban area, 2024'), 'Alice Springs': (30875, 'urban area, 2025'),
+ 'Port Hedland': (17743, 'town, 2025'), 'Maitland': (98163, 'council area, 2024')}
+CITIES += [
+ dict(n='Gold Coast', st='QLD', kind='town', lon=153.4300, lat=-28.0167, note='A surf-beach city south of Brisbane. Its urban area runs across the New South Wales border to Tweed Heads. The sixth-largest city in Australia.'),
+ dict(n='Sunshine Coast', st='QLD', kind='town', lon=153.0990, lat=-26.6500, note='A coastal region north of Brisbane around Maroochydore, Caloundra and Noosa.'),
+ dict(n='Maitland', st='NSW', kind='town', lon=151.5530, lat=-32.7320, note='A Hunter Valley city on the Hunter River, one of the oldest inland towns in New South Wales and close to Newcastle.'),
+ dict(n='Wollongong', st='NSW', kind='town', lon=150.8931, lat=-34.4278, note='A steel and port city on the Illawarra coast south of Sydney, the third-largest city in New South Wales.'),
+]
+# Official city flags that could be sourced openly (see README). Others are shown without a flag.
+CFLAG = {'Melbourne': 'Melbourne.webp', 'Brisbane': 'Brisbane.webp', 'Adelaide': 'Adelaide.webp', 'Perth': 'Perth.webp'}
+for c in CITIES:
+    c['pop'], c['popnote'] = CPOP[c['n']]
+    if c['n'] in CFLAG:
+        c['flag'] = CFLAG[c['n']]
+CITIES.sort(key=lambda c: c['n'])
+EXTRA_TERRITORIES = []

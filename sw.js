@@ -1,9 +1,10 @@
 // Offline cache. Bump VERSION whenever any file changes; bump IMAGES only when pictures change.
-const VERSION='au-quiz-v1',IMAGES='au-quiz-img-1';
+const VERSION='au-quiz-v2',IMAGES='au-quiz-img-2';
 const ABBR='NSW VIC QLD SA WA TAS NT ACT JBT NF CX CC'.split(' ');
+const CITYFLAGS=['Melbourne.webp','Brisbane.webp','Adelaide.webp','Perth.webp'];
 const FLAGS='NSW VIC QLD SA WA TAS NT ACT NF CX CC'.split(' ');
 const SHELL=['./','index.html','style.css','app.js','data.js','scene.js','flags/AU.svg','fonts/overpass-latin-700-normal.woff2','fonts/overpass-latin-900-normal.woff2','fonts/pacifico-latin-400-normal.woff2','manifest.webmanifest','icons/icon-180-v1.png','icons/icon-192-v1.png','icons/icon-512-v1.png'];
-const SMALL=[...FLAGS.map(a=>`flags/${a}.webp`),...ABBR.map(a=>`plates/${a}.webp`)];
+const SMALL=[...FLAGS.map(a=>`flags/${a}.svg`),...ABBR.map(a=>`plates/${a}.webp`),...CITYFLAGS.map(f=>`cityflags/${f}`)];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   await (await caches.open(VERSION)).addAll(SHELL.map(f=>new Request(f,{cache:'reload'})));
   const img=await caches.open(IMAGES);
@@ -17,7 +18,7 @@ self.addEventListener('fetch',e=>{
     const hit=await caches.match(e.request,{ignoreSearch:true});
     if(hit)return hit;
     const res=await fetch(e.request);
-    if(res.ok&&/\/(flags|plates)\//.test(e.request.url)){const copy=res.clone();e.waitUntil(caches.open(IMAGES).then(c=>c.put(e.request,copy)))}
+    if(res.ok&&/\/(flags|plates|cityflags)\//.test(e.request.url)){const copy=res.clone();e.waitUntil(caches.open(IMAGES).then(c=>c.put(e.request,copy)))}
     return res;
   })());
 });

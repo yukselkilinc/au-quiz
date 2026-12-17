@@ -63,36 +63,9 @@ def write_au_svg():
 
 # ------------------------------------------------------------------------------------------------ flags
 def flags():
-    shot = Image.open('/mnt/user-data/uploads/IMG_5249.png').convert('RGB')
-    s = 1320 / 1186
-    xs = {'L': (237, 582), 'R': (604, 949)}
-    rows = [(322, 494, 'NT', 'QLD'), (721, 893, 'WA', 'NSW'), (1518, 1690, 'SA', None), (1917, 2089, 'TAS', 'VIC')]
-    for y0, y1, l, r in rows:
-        for side, n in (('L', l), ('R', r)):
-            if not n:
-                continue
-            x0, x1 = xs[side]
-            c = shot.crop((round(x0 * s) + 2, round(y0 * s) + 2, round(x1 * s) - 2, round(y1 * s) - 2)).resize((400, 200), Image.LANCZOS)
-            c.save(ROOT / f'flags/{n}.webp', quality=92, method=6)
-    # ACT: recolour KDE flag to the screenshot's colours by un-mixing four basis colours per pixel
-    k = np.asarray(Image.open(SCR / 'kg/data/flags/australia/australian_capital_territory.png').convert('RGB'), dtype=float)
-    old = np.array([[255, 153, 0], [0, 0, 102], [255, 255, 255], [0, 0, 0]], dtype=float)
-    new = np.array([[247, 206, 70], [16, 46, 129], [255, 255, 255], [0, 0, 0]], dtype=float)
-    M = np.vstack([old.T, np.ones(4)])
-    Minv = np.linalg.inv(M)
-    flat = k.reshape(-1, 3)
-    wts = (Minv @ np.vstack([flat.T, np.ones(len(flat))])).T
-    wts = np.clip(wts, 0, None); wts /= wts.sum(1, keepdims=True)
-    out = (wts @ new).reshape(k.shape).clip(0, 255).astype('uint8')
-    Image.fromarray(out).resize((400, 200), Image.LANCZOS).save(ROOT / 'flags/ACT.webp', quality=92, method=6)
-    # external territories from region-flags (public domain)
-    pk = SCR / 'npmtest/package/svg'
-    for code in ('NF', 'CX', 'CC'):
-        html = SCR / f'f_{code}.html'
-        svg = (pk / f'{code}.svg').read_text()
-        html.write_text(f'<html><body style="margin:0;background:transparent"><img src="file://{pk}/{code}.svg" style="display:block;width:400px;height:200px"></body></html>')
-        chrome_shot(html, SCR / f'f_{code}.png', 400, 200, 1, transparent=False)
-        Image.open(SCR / f'f_{code}.png').convert('RGB').save(ROOT / f'flags/{code}.webp', quality=92, method=6)
+    """Flags are vector files copied from the npm package @johnmorrisdotca/hata (dist/svg/au-*.svg, nf.svg, cx.svg) and
+    region-flags (CC.svg); see README. Nothing is rendered here any more."""
+    print('flags/*.svg are copied by hand; see README')
 
 
 # ------------------------------------------------------------------------------------------------ plates

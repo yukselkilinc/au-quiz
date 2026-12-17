@@ -11,3 +11,10 @@ An Australian version of the US State Quiz: a vanilla-JS offline PWA (no build s
 - Licence plates are **illustrations drawn as SVG, not photos**. The Christmas Island, Cocos and Norfolk designs are not confirmed. See `tools/meta.py` (`approx`).
 - Rebuild data: `python3 tools/build_geo.py && python3 tools/build_data.py`; images: `python3 tools/build_assets.py`.
 - When you change any file, bump `VERSION` in `sw.js`.
+
+## Version 2 notes
+- Three map games: State (6 states, NT, ACT, Jervis Bay), City (18 cities, with close-ups for the Sydney area and south-east Queensland) and Ext. Territory (Norfolk, Christmas, Cocos, Lord Howe, Heard and McDonald, Ashmore and Cartier, Coral Sea Islands, Australian Antarctic Territory). External territories are drawn enlarged in boxes. Quizzes: Nickname, Flag, Capital.
+- State, territory and Norfolk/Christmas flags are vectors from the npm package `@johnmorrisdotca/hata` (MIT code; flags from Wikimedia Commons, public domain or CC). The Cocos flag is from `region-flags`. The national flag is drawn to the Flags Act 1953 dimensions.
+- City flags (`cityflags/`) are only included where an open copy could be obtained: Melbourne (Abyssmanx, CC BY-SA 4.0), Brisbane (Lexicon, public domain), Adelaide (Villacastrojimeno, CC BY-SA 4.0), Perth (Villacastrojimeno, CC BY-SA 4.0; via vexyl-flags). To add another, put the image in `cityflags/`, set `CFLAG` in `tools/meta.py`, rebuild data and add it to `sw.js`.
+- Populations: states are ABS estimates at 30 Jun 2025; the small territories use the 2021 census; cities are ABS Significant Urban Area estimates for 2024 (2025 for Alice Springs and Port Hedland, council area for Maitland), shown rounded. The measures differ between places.
+- Lord Howe Island is part of New South Wales, not a territory; it is in the Ext. Territory game at the owner's request.

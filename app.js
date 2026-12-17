@@ -4,44 +4,54 @@ const DESKTOP=matchMedia('(hover:hover) and (pointer:fine)').matches;     // mou
 const app=$('#app'),loupe=$('#loupe');
 const BY=Object.fromEntries(STATES.map(s=>[s.a,s]));
 const CITY=Object.fromEntries(CITIES.map(c=>[c.n,c]));
-const QSET=STATES.filter(s=>s.quiz);                       // the 11 places that have a flag
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('aq.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('aq.'+k,JSON.stringify(v))}catch{}}};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ---------- pictures ---------- */
-const flagFile=s=>s.flag?`flags/${s.flag}.webp`:'flags/AU.svg';          // Jervis Bay Territory flies the national flag
+const flagFile=s=>s.flag?`flags/${s.flag}.svg`:'flags/AU.svg';             // places without a flag of their own use the national flag
 const plateFile=s=>`plates/${s.a}.webp`;
-const PICS={ready:0,total:STATES.length*2,keep:[]};
+const cityFlagFile=c=>`cityflags/${c.flag}`;
+const PICS={ready:0,total:0,keep:[]};
 const load=url=>new Promise(done=>{const i=new Image();i.onload=i.onerror=()=>done(i);i.src=url});
 async function warm(){
-  let n=0;const urls=STATES.flatMap(s=>[flagFile(s),plateFile(s)]);
+  const urls=[...STATES.flatMap(s=>[flagFile(s),...(s.plate?[plateFile(s)]:[])]),...CITIES.filter(c=>c.flag).map(cityFlagFile)];
+  PICS.total=urls.length;let n=0;
   await Promise.all(Array.from({length:6},async()=>{while(n<urls.length){PICS.keep.push(await load(urls[n++]));PICS.ready++;progress()}}));
 }
 function progress(){const el=$('#dl');if(el)el.textContent=PICS.ready<PICS.total?`Loading pictures ${PICS.ready}/${PICS.total}…`:''}
 
-const nickText=s=>s.nicks.map(([n,t])=>t==='historic'?`${n} (historic)`:n).join(' · ');
+const nickText=s=>s.nicks.map(([n,t])=>t==='historic'?`${n} (historic)`:t==='people'?`${n} (residents)`:n).join(' · ');
 const SINCE={state:'State since',territory:'Territory since',external:'Australian since'};
 const KIND_NAME={state:'State',territory:'Internal territory',external:'External territory'};
+const kindName=s=>s.kindname||KIND_NAME[s.kind];
+const fmtPop=n=>n>=1e6?`${(n/1e6).toFixed(2)} million`:n>=10000?(Math.round(n/1000)*1000).toLocaleString('en-AU'):n.toLocaleString('en-AU');
+const popLine=s=>s.pop?`Population <b>${fmtPop(s.pop)}</b> (${s.popnote})`:s.popnote;
 const flag=(s,secret)=>`<img class="flag" data-zoom="${s.a}" data-kind="flag"${secret?' data-secret="1"':''} src="${flagFile(s)}" alt="${secret?'Mystery flag':s.n+' flag'}" draggable="false">`;
-const plate=s=>`<img class="plate" data-zoom="${s.a}" data-kind="plate" src="${plateFile(s)}" alt="${s.n} licence plate" draggable="false">`;
-const capLine=s=>`Capital <b>${s.cap}</b>${s.cap_note?` (${s.cap_note})`:''} · ${SINCE[s.kind]} <b>${s.since}</b>`;
-const card=s=>`<section class="card"><div class="art">${flag(s)}${plate(s)}</div>
+const plate=s=>s.plate?`<img class="plate" data-zoom="${s.a}" data-kind="plate" src="${plateFile(s)}" alt="${s.n} licence plate" draggable="false">`:'';
+const capLine=s=>[s.cap?`Capital <b>${s.cap}</b>${s.cap_note?` (${s.cap_note})`:''}`:'',`${s.sincelabel||SINCE[s.kind]} <b>${s.since}</b>`].filter(Boolean).join(' · ');
+// The long text and the population only appear once the answer is confirmed (full = true).
+const card=(s,full)=>`<section class="card"><div class="art">${flag(s)}${plate(s)}</div>
 <h2>${s.n}<span class="abbr">${s.a}</span><span class="nick">${nickText(s)}</span></h2>
-<p class="facts">${capLine(s)}<span>${s.how}</span></p></section>`;
+<p class="facts">${capLine(s)}${full?`<span>${s.how}</span><span class="pop">${popLine(s)}</span>`:''}</p></section>`;
 const row=(s,extra='',cls='',tag='div')=>`<${tag} class="row ${cls}" data-a="${s.a}"><span class="art">${flag(s)}${plate(s)}</span>
-<span class="info"><b>${s.n}</b><span class="abbr">${s.a}</span> ${nickText(s)}<br>${capLine(s)}${extra}</span></${tag}>`;
+<span class="info"><b>${s.n}</b><span class="abbr">${s.a}</span> ${nickText(s)}<br>${capLine(s)}<br>${s.how}<br>${popLine(s)}${extra}</span></${tag}>`;
 
 /* tap a flag or plate to see it large */
 document.addEventListener('click',e=>{
   if(e.target.closest('#viewer'))return $('#viewer').remove();
   const img=e.target.closest('[data-zoom]');
   if(!img)return;
-  const s=BY[img.dataset.zoom],kind=img.dataset.kind,secret=img.dataset.secret;
-  const what=secret?'Mystery flag':kind==='flag'?`Flag of ${s.n}`:`${s.n} licence plate`;
-  const sub=kind==='flag'?(s.flag?`${KIND_NAME[s.kind]} flag`:'No flag of its own: it uses the Australian national flag'):s.plate.fmt;
-  document.body.insertAdjacentHTML('beforeend',`<div id="viewer" role="dialog" aria-label="${what}">
-<img class="${kind}" src="${kind==='flag'?flagFile(s):plateFile(s)}" alt="${what}"><b>${secret?'Which one?':s.n}</b><span>${sub}</span>
-${kind==='plate'?`<small>Illustration, not a photo.${s.plate.approx?' The exact design is not confirmed.':''}</small>`:''}<em>Tap to close</em></div>`);
+  let html;
+  if(img.dataset.zoom.startsWith('city:')){
+    const c=CITY[img.dataset.zoom.slice(5)];
+    html=`<img class="flag" src="${cityFlagFile(c)}" alt="Flag of ${c.n}"><b>${c.n}</b><span>City flag</span>`;
+  }else{
+    const s=BY[img.dataset.zoom],kind=img.dataset.kind,secret=img.dataset.secret;
+    const sub=kind==='flag'?(s.flag?`${kindName(s)} flag`:'No flag of its own: it uses the Australian national flag'):s.plate.fmt;
+    html=`<img class="${kind}" src="${kind==='flag'?flagFile(s):plateFile(s)}" alt=""><b>${secret?'Which one?':s.n}</b><span>${sub}</span>
+${kind==='plate'?`<small>Illustration, not a photo.${s.plate.approx?' The exact design is not confirmed.':''}</small>`:''}`;
+  }
+  document.body.insertAdjacentHTML('beforeend',`<div id="viewer" role="dialog">${html}<em>Tap to close</em></div>`);
 });
 
 /* ---------- confetti ---------- */
@@ -58,11 +68,16 @@ function confetti(n=90){
 
 /* ---------- map ---------- */
 const NS='http://www.w3.org/2000/svg';
-const {W:MW,H:MH,se:SE,ext:EXT,lead:LEAD,ref:REF}=LAYOUT;
-const [WX,WY,WW,WH]=SE.win,[BX,BY0,BW,BH]=SE.box,K=SE.k;       // SE close-up: window on the main map -> box in the ocean
-const mapIn=p=>[BX+(p[0]-WX)*K,BY0+(p[1]-WY)*K];
-const inWin=p=>p[0]>=WX&&p[0]<=WX+WW&&p[1]>=WY&&p[1]<=WY+WH;
-const INSET=['NSW','ACT','JBT'];
+const {W:MW,H:MH,insets:INS,ext:EXT,lead:LEAD}=LAYOUT;
+const ENTS_IN={SE:['NSW','ACT','JBT'],SEQ:['QLD','NSW']};
+const insetsFor=mode=>mode==='city'?['SE','SEQ']:mode==='state'||mode==='info'?['SE']:[];
+const mapIn=(id,p)=>{const {win:[wx,wy],box:[bx,by],k}=INS[id];return [bx+(p[0]-wx)*k,by+(p[1]-wy)*k]};
+const inWin=(id,p)=>{const [wx,wy,ww,wh]=INS[id].win;return p[0]>=wx&&p[0]<=wx+ww&&p[1]>=wy&&p[1]<=wy+wh};
+const isExt=s=>s.kind==='external';
+const EXTS=STATES.filter(isExt),MAINS=STATES.filter(s=>!isExt(s));
+const SHORT={CX:'Christmas Island',CC:'Cocos (Keeling) Is.',NF:'Norfolk Island',LHI:'Lord Howe Island',HIMI:'Heard & McDonald Is.',ACI:'Ashmore & Cartier Is.',CSI:'Coral Sea Islands',AAT:'Australian Antarctic Territory'};
+// Where the emblem sits on each flag (x, y, radius as fractions of the flag's width and height; flags are 2:1). Used for the round badges.
+const EMB={NSW:[.75,.5,.25],VIC:[.75,.47,.36],QLD:[.75,.5,.23],SA:[.75,.5,.23],WA:[.75,.5,.23],TAS:[.75,.5,.22],NT:[.667,.5,.27],ACT:[.667,.5,.38],NF:[.5,.5,.45],CX:[.5,.5,.21],CC:[.174,.285,.22],AU:[.75,.5,.4]};
 const starPts=(cx,cy,r)=>Array.from({length:10},(_,i)=>{const t=i*Math.PI/5-Math.PI/2,q=i%2?r*.42:r;return `${(cx+q*Math.cos(t)).toFixed(1)},${(cy+q*Math.sin(t)).toFixed(1)}`}).join(' ');
 const f1=n=>(+n).toFixed(1);
 
@@ -72,82 +87,112 @@ function cityDot(c,[x,y],big){
     ?`<polygon class="cd star" data-c="${c.n}" points="${starPts(x,y,r)}"/>`
     :`<circle class="cd ${c.kind==='state'?'cap':'town'}" data-c="${c.n}" cx="${f1(x)}" cy="${f1(y)}" r="${r}"/>`;
 }
-/* mode: 'state' and 'city' are the two games, 'info' is the static labelled map on the Territories page */
+const cityHalo=([x,y],c)=>`<circle class="csel" data-c="${c.n}" cx="${f1(x)}" cy="${f1(y)}" r="30"/>`;
+/* mode: 'state', 'city' and 'ext' are the three games, 'info' is the static labelled map on the Territories page */
 function mapSVG(mode){
-  const shapes=list=>list.map(s=>`<path class="st t-${s.kind}" data-a="${s.a}" d="${s.d}"/>`).join('');
-  const patterns=mode==='state'?STATES.map(s=>`<pattern id="fl-${s.a}" patternUnits="userSpaceOnUse" x="0" y="0" width="1" height="1"><image href="${flagFile(s)}" x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern>`).join(''):'';
-  const boxes=STATES.filter(s=>s.kind==='external').map(s=>{const [x,y,w,h]=EXT[s.a].box;return `<rect class="xb" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`}).join('');
-  const refs=REF.map(r=>{const left=r.at[0]>800;return `<circle class="ref" cx="${r.at[0]}" cy="${r.at[1]}" r="3.4"/><text class="reflbl" x="${r.at[0]+(left?-9:9)}" y="${r.at[1]+5}" text-anchor="${left?'end':'start'}">${r.n}</text>`}).join('');
-  let dots='',insetDots='';
+  const ins=insetsFor(mode),showExt=mode==='ext'||mode==='info';
+  const drawn=showExt?STATES:MAINS;
+  const ctx=s=>mode==='ext'&&!isExt(s);
+  const shape=s=>`<path id="sh-${s.a}" class="st t-${s.kind}${ctx(s)?' ctx':''}"${ctx(s)?'':` data-a="${s.a}"`} d="${s.d}"/>`;
+  const insetShape=a=>`<path class="st t-${BY[a].kind}" data-a="${a}" d="${BY[a].d}"/>`;
+  const boxes=showExt?EXTS.map(s=>{const [x,y,w,h]=EXT[s.a].box;return `<rect class="xb" data-a="${s.a}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`}).join(''):'';
+  const clips=mode==='state'||mode==='ext'?drawn.filter(s=>!ctx(s)&&s.a!=='ACT'&&s.a!=='JBT').map(s=>`<clipPath id="cp-${s.a}"><use href="#sh-${s.a}"/></clipPath>`).join(''):'';
+  let dots='',insetDots='',halos='';
   if(mode==='state'){
-    dots=STATES.filter(s=>s.a!=='JBT').map(s=>s.a==='ACT'?`<polygon class="cap-dot star" data-a="ACT" points="${starPts(...s.cp,5.5)}"/>`:`<circle class="cap-dot" data-a="${s.a}" cx="${s.cp[0]}" cy="${s.cp[1]}" r="5"/>`).join('');
-    insetDots=INSET.filter(a=>a!=='JBT').map(a=>{const p=mapIn(BY[a].cp);return a==='ACT'?`<polygon class="cap-dot star" data-a="ACT" points="${starPts(p[0],p[1],11)}"/>`:`<circle class="cap-dot" data-a="${a}" cx="${f1(p[0])}" cy="${f1(p[1])}" r="6"/>`}).join('');
+    dots=MAINS.filter(s=>s.a!=='JBT').map(s=>s.a==='ACT'?`<polygon class="cap-dot star" data-a="ACT" points="${starPts(...s.cp,5.5)}"/>`:`<circle class="cap-dot" data-a="${s.a}" cx="${s.cp[0]}" cy="${s.cp[1]}" r="5"/>`).join('');
+    insetDots=['ACT','NSW'].map(a=>{const p=mapIn('SE',BY[a].cp);return a==='ACT'?`<polygon class="cap-dot star" data-a="ACT" points="${starPts(p[0],p[1],11)}"/>`:`<circle class="cap-dot" data-a="${a}" cx="${f1(p[0])}" cy="${f1(p[1])}" r="6"/>`}).join('');
+    const jp=mapIn('SE',BY.JBT.cp);halos=`<circle class="halo" data-a="JBT" cx="${f1(jp[0])}" cy="${f1(jp[1])}" r="11"/>`;
+  }else if(mode==='ext'){
+    dots=EXTS.filter(s=>s.cp).map(s=>`<circle class="cap-dot" data-a="${s.a}" cx="${s.cp[0]}" cy="${s.cp[1]}" r="5"/>`).join('');
   }else if(mode==='city'){
-    dots=CITIES.map(c=>cityDot(c,c.p,false)).join('');
-    insetDots=CITIES.filter(c=>inWin(c.p)).map(c=>cityDot(c,mapIn(c.p),true)).join('');
+    dots=CITIES.map(c=>cityHalo(c.p,c)).join('')+CITIES.map(c=>cityDot(c,c.p,false)).join('');
+    insetDots=ins.map(id=>CITIES.filter(c=>inWin(id,c.p)).map(c=>cityHalo(mapIn(id,c.p),c)+cityDot(c,mapIn(id,c.p),true)).join('')).join('');
   }
-  const jp=mapIn(BY.JBT.cp);
-  const halo=`<circle class="halo" data-a="JBT" cx="${f1(jp[0])}" cy="${f1(jp[1])}" r="11"/>`;
+  const insetsSvg=ins.map(id=>{
+    const {win:[wx,wy,ww,wh],box:[bx,by,bw,bh],k}=INS[id];
+    return `<clipPath id="clip-${id}"><rect x="${wx}" y="${wy}" width="${ww}" height="${wh}"/></clipPath>
+<rect class="frame" x="${wx}" y="${wy}" width="${ww}" height="${wh}"/>
+<g id="inset-${id}"><rect class="sea" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/>
+<g transform="translate(${bx-wx*k} ${by-wy*k}) scale(${k})"><g clip-path="url(#clip-${id})">${ENTS_IN[id].map(insetShape).join('')}</g></g>
+<rect class="frame" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/></g>`}).join('');
   return `<svg id="${mode==='info'?'infomap':'map'}" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="xMidYMid meet" aria-label="Map of Australia">
-<defs><clipPath id="clipSE"><rect x="${WX}" y="${WY}" width="${WW}" height="${WH}"/></clipPath>${patterns}</defs>
+<defs>${clips}</defs>
 <g id="world"><rect class="ocean" width="${MW}" height="${MH}" rx="18"/>${boxes}
-<g class="main">${shapes(STATES)}</g>${refs}<rect class="frame" x="${WX}" y="${WY}" width="${WW}" height="${WH}"/>${dots}<g class="labels"></g>
-<g id="inset"><rect class="sea" x="${BX}" y="${BY0}" width="${BW}" height="${BH}" rx="14"/>
-<g transform="translate(${BX-WX*K} ${BY0-WY*K}) scale(${K})"><g clip-path="url(#clipSE)">${shapes(INSET.map(a=>BY[a]))}</g></g>
-${mode==='state'?halo:''}${insetDots}<rect class="frame" x="${BX}" y="${BY0}" width="${BW}" height="${BH}" rx="14"/>
-<text class="inlbl" x="${BX+12}" y="${BY0+BH-12}">Close-up: Canberra &amp; Jervis Bay</text><g class="labels"></g></g></g></svg>`;
+<g class="main">${drawn.map(shape).join('')}</g><g id="flags"></g>${dots}<g class="labels"></g>
+${insetsSvg}${halos}${insetDots}<g id="iflags"></g><g class="ilabels"></g></g></svg>`;
 }
 
 /* labels */
 const lblT=(cls,x,y,t,anchor='middle',key='')=>`<text class="${cls}" data-l="${key}" x="${f1(x)}" y="${f1(y)}" text-anchor="${anchor}">${t}</text>`;
-function stateLabel(a,full=false){          // -> [main markup, inset markup]
-  const s=BY[a],t=full&&s.kind==='external'?s.n:a,cls=s.kind==='external'?'lbl xl':'lbl';
+function stateLabel(a,full=false){          // -> [markup on the main map, markup over the close-up]
+  const s=BY[a];
   if(a==='ACT'||a==='JBT'){
     const [lx,ly]=LEAD[a],[sx,sy]=a==='ACT'?s.c:s.cp;
-    const m=`<g data-l="${a}"><line class="lead" x1="${f1(sx)}" y1="${f1(sy)}" x2="${f1(lx-24)}" y2="${f1(ly)}"/>${lblT(cls,lx,ly,a)}</g>`;
-    const [ix,iy]=mapIn(sx&&a==='ACT'?s.c:s.cp);
-    const i=a==='ACT'?lblT('lbl',ix,iy,a,'middle',a):`<g data-l="JBT"><line class="lead" x1="${f1(ix)}" y1="${f1(iy)}" x2="${f1(ix+30)}" y2="${f1(iy+14)}"/>${lblT('lbl',ix+58,iy+14,'JBT','middle')}</g>`;
+    const m=`<g data-l="${a}"><line class="lead" x1="${f1(sx)}" y1="${f1(sy)}" x2="${f1(lx-24)}" y2="${f1(ly)}"/>${lblT('lbl',lx,ly,a)}</g>`;
+    const [ix,iy]=mapIn('SE',a==='ACT'?s.c:s.cp);
+    const i=a==='ACT'?lblT('lbl',ix,iy+22,a,'middle',a):`<g data-l="JBT"><line class="lead" x1="${f1(ix)}" y1="${f1(iy)}" x2="${f1(ix+30)}" y2="${f1(iy+14)}"/>${lblT('lbl',ix+58,iy+14,'JBT','middle')}</g>`;
     return [m,i];
   }
-  return [lblT(cls,s.c[0],s.c[1],t,'middle',a),inWin(s.c)?lblT(cls,...mapIn(s.c),t,'middle',a):''];
+  if(isExt(s)){
+    const t=full?(SHORT[a]||s.n):a;
+    return [lblT(full?'lbl xl xs':'lbl xl',s.c[0],s.c[1],t,'middle',a),''];
+  }
+  return [lblT('lbl',s.c[0],s.c[1],a,'middle',a),inWin('SE',s.c)?lblT('lbl',...mapIn('SE',s.c),a,'middle',a):''];
 }
 function cityLabel(name){
   const c=CITY[name],[x,y]=c.p,end=x>700;
-  const ix=mapIn(c.p);
-  return [lblT('clbl',x+(end?-9:9),y-8,name,end?'end':'start',name),inWin(c.p)?lblT('clbl',ix[0]+(ix[0]>BX+BW*.6?-12:12),ix[1]-10,name,ix[0]>BX+BW*.6?'end':'start',name):''];
+  let ins='';
+  for(const id of ['SE','SEQ'])if(inWin(id,c.p)){
+    const [ix,iy]=mapIn(id,c.p),[bx,,bw]=INS[id].box,left=ix>bx+bw*.55;
+    ins+=lblT('clbl',ix+(left?-12:12),iy-10,name,left?'end':'start',name);
+  }
+  return [ins?'':lblT('clbl',x+(end?-9:9),y-8,name,end?'end':'start',name),ins];   // cities with a close-up are labelled there only
 }
 
 function createMap(host,onPick,mode='state'){
   host.innerHTML=mapSVG(mode);
-  const svg=$('#map',host),isState=mode==='state';
-  const [mainLabels,insetLabels]=svg.querySelectorAll('.labels');
-  // Size each flag pattern to its place's bounding box; "slice" then scales it evenly (no stretching).
-  if(isState)svg.querySelectorAll('.main>.st').forEach(e=>{
-    const b=e.getBBox(),pt=svg.querySelector(`#fl-${e.dataset.a}`);
-    pt.setAttribute('x',b.x);pt.setAttribute('y',b.y);
-    for(const n of [pt,pt.firstChild]){n.setAttribute('width',b.width);n.setAttribute('height',b.height)}
-  });
-  const main=[...svg.querySelectorAll('.main>.st')].filter(e=>BY[e.dataset.a].kind!=='external').reverse();   // top-most first (ACT and Jervis Bay sit on top of NSW)
-  const halo=$('.halo',svg),insetEl=$('#inset',svg);
+  const svg=$('#map',host),isCity=mode==='city',isExtMode=mode==='ext';
+  const mainLabels=$('.labels',svg),insetLabels=$('.ilabels',svg);
+  const insets=insetsFor(mode).map(id=>({id,...INS[id]}));
+  // Round badges and flag cut-outs: "Show flags" puts the flag (or, where the shape is too small, just its emblem) on the map.
+  (function buildFlags(){
+    let m='',im='';
+    const badge=(key,href,[ex,ey,er],cx,cy,R)=>{const Hi=R/er,Wi=2*Hi;
+      return `<g class="fo" data-a="${key}"><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R+2.5)}" fill="#fff"/><clipPath id="bc-${key}-${R|0}"><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}"/></clipPath><image clip-path="url(#bc-${key}-${R|0})" href="${href}" x="${f1(cx-ex*Wi)}" y="${f1(cy-ey*Hi)}" width="${f1(Wi)}" height="${f1(Hi)}" preserveAspectRatio="none"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" fill="none" stroke="#0005" stroke-width="1"/></g>`};
+    for(const s of (isExtMode?EXTS:MAINS)){
+      if(s.a==='JBT')continue;
+      const el=svg.querySelector(`.main>.st[data-a="${s.a}"]`),b=el.getBBox(),emb=EMB[s.flag||'AU'],href=flagFile(s);
+      if(s.a==='ACT'){const p=mapIn('SE',[b.x+b.width/2,b.y+b.height/2]);im+=badge('ACT',href,emb,p[0],p[1],26);continue}
+      const small=Math.min(b.width,b.height);
+      if(!isExt(s)&&small>=110){          // big enough: the whole flag, cut to the shape, with its emblem well inside
+        const fw=Math.min(b.width*.62,b.height*1.24,230),fh=fw/2,[cx,cy]=s.c;
+        m+=`<g class="fo" data-a="${s.a}" clip-path="url(#cp-${s.a})"><image href="${href}" x="${f1(cx-fw/2)}" y="${f1(cy-fh/2)}" width="${f1(fw)}" height="${f1(fh)}" preserveAspectRatio="none"/></g>`;
+      }else m+=badge(s.a,href,emb,b.x+b.width/2,b.y+b.height/2,Math.max(18,Math.min(38,small*.42)));
+    }
+    $('#flags',svg).innerHTML=m;$('#iflags',svg).innerHTML=im;
+  })();
+  const main=[...svg.querySelectorAll('.main>.st[data-a]')].filter(e=>!isExt(BY[e.dataset.a])).reverse();   // top-most first (ACT and Jervis Bay sit on top of NSW)
+  const halo=$('.halo',svg);
   const lens=document.createElementNS(NS,'svg');lens.innerHTML='<use href="#world"/>';loupe.replaceChildren(lens);
   let locked=false,down=false,current=null,blocked=new Set();
 
   const toSvg=(cx,cy)=>new DOMPoint(cx,cy).matrixTransform(svg.getScreenCTM().inverse());
   const toScr=(x,y)=>new DOMPoint(x,y).matrixTransform(svg.getScreenCTM());
-  const inInset=p=>p.x>=BX&&p.x<=BX+BW&&p.y>=BY0&&p.y<=BY0+BH;
+  const insetAt=p=>insets.find(i=>p.x>=i.box[0]&&p.x<=i.box[0]+i.box[2]&&p.y>=i.box[1]&&p.y<=i.box[1]+i.box[3]);
   const inBox=(p,b)=>p.x>=b[0]&&p.x<=b[0]+b[2]&&p.y>=b[1]&&p.y<=b[1]+b[3];
   function hitState(p){
-    for(const a in EXT)if(inBox(p,EXT[a].box))return a;
-    let q=p;
-    if(inInset(p)){
-      if(Math.hypot(p.x-+halo.getAttribute('cx'),p.y-+halo.getAttribute('cy'))<=+halo.getAttribute('r'))return 'JBT';
-      q=new DOMPoint(WX+(p.x-BX)/K,WY+(p.y-BY0)/K);
+    if(isExtMode){for(const a in EXT)if(inBox(p,EXT[a].box))return a;return null}
+    const ins=insetAt(p);let q=p;
+    if(ins){
+      if(halo&&Math.hypot(p.x-+halo.getAttribute('cx'),p.y-+halo.getAttribute('cy'))<=+halo.getAttribute('r'))return 'JBT';
+      q=new DOMPoint(ins.win[0]+(p.x-ins.box[0])/ins.k,ins.win[1]+(p.y-ins.box[1])/ins.k);
     }else if(p.y>MH||p.y<0||p.x<0||p.x>MW)return null;
     return main.find(e=>e.isPointInFill(q))?.dataset.a??null;
   }
   function pickState(cx,cy){
     const direct=hitState(toSvg(cx,cy));
     if(direct)return blocked.has(direct)?null:direct;    // a used place never snaps to a neighbour
+    if(isExtMode)return null;
     for(let r=4;r<=14;r+=5)for(let i=0;i<12;i++){
       const a=hitState(toSvg(cx+r*Math.cos(i*Math.PI/6),cy+r*Math.sin(i*Math.PI/6)));
       if(a&&!blocked.has(a))return a;
@@ -157,24 +202,24 @@ function createMap(host,onPick,mode='state'){
   // City game: the nearest city dot (as drawn on screen) wins, if it is close enough to the finger.
   const TOL=DESKTOP?15:24;
   function pickCity(cx,cy){
-    const p=toSvg(cx,cy),ins=inInset(p);
+    const ins=insetAt(toSvg(cx,cy));
     let best=null,bd=TOL;
     for(const c of CITIES){
-      const q=ins?(inWin(c.p)?mapIn(c.p):null):c.p;
-      if(!q)continue;
+      let q=c.p;
+      if(ins){if(!inWin(ins.id,c.p))continue;q=mapIn(ins.id,c.p)}
       const s=toScr(q[0],q[1]),d=Math.hypot(s.x-cx,s.y-cy);
       if(d<bd){bd=d;best=c.n}
     }
     return best&&blocked.has(best)?null:best;
   }
-  const paint=(a,cls,on=true)=>svg.querySelectorAll(`.st[data-a="${a}"],.halo[data-a="${a}"]`).forEach(e=>e.classList.toggle(cls,on));
-  const paintC=(n,cls,on=true)=>svg.querySelectorAll(`.cd[data-c="${n}"]`).forEach(e=>e.classList.toggle(cls,on));
-  const mark=isState?paint:paintC;
+  const paint=(a,cls,on=true)=>svg.querySelectorAll(`.st[data-a="${a}"],.halo[data-a="${a}"],.xb[data-a="${a}"]`).forEach(e=>e.classList.toggle(cls,on));
+  const paintC=(n,cls,on=true)=>svg.querySelectorAll(`.cd[data-c="${n}"],.csel[data-c="${n}"]`).forEach(e=>e.classList.toggle(cls,on));
+  const mark=isCity?paintC:paint;
   const unlabel=k=>svg.querySelectorAll(`[data-l="${k}"]`).forEach(e=>e.remove());
   const labelled=k=>!!svg.querySelector(`[data-l="${k}"]`);
   function label(k){
     if(labelled(k))return;
-    const [m,i]=isState?stateLabel(k):cityLabel(k);
+    const [m,i]=isCity?cityLabel(k):stateLabel(k);
     mainLabels.insertAdjacentHTML('beforeend',m);insetLabels.insertAdjacentHTML('beforeend',i);
   }
   function select(k){
@@ -185,7 +230,7 @@ function createMap(host,onPick,mode='state'){
   }
   function move(e){
     const p=toSvg(e.clientX,e.clientY);
-    select(isState?pickState(e.clientX,e.clientY):pickCity(e.clientX,e.clientY));
+    select(isCity?pickCity(e.clientX,e.clientY):pickState(e.clientX,e.clientY));
     if(DESKTOP)return;                       // the mouse pointer is precise enough, no magnifier
     const size=150,span=size/(svg.getScreenCTM().a*1.45);
     lens.setAttribute('viewBox',`${p.x-span/2} ${p.y-span/2} ${span} ${span}`);
@@ -198,32 +243,33 @@ function createMap(host,onPick,mode='state'){
   svg.addEventListener('pointermove',e=>{if(down&&e.isPrimary)move(e)});
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
   const clearAll=()=>{
-    svg.querySelectorAll('.st,.halo,.cd').forEach(e=>{e.classList.remove('sel','ok','bad','done-ok','done-bad');e.style.fill=''});
+    svg.querySelectorAll('.st,.halo,.cd,.csel,.xb').forEach(e=>e.classList.remove('sel','ok','bad','done-ok','done-bad'));
+    svg.querySelectorAll('.fo').forEach(e=>e.style.display='');
     svg.querySelectorAll('.cap-dot').forEach(e=>e.style.display='');
     mainLabels.innerHTML=insetLabels.innerHTML='';
   };
   const showFlag=(a,on)=>{
-    svg.querySelectorAll(`.st[data-a="${a}"]`).forEach(e=>e.style.fill=on?`url(#fl-${a})`:'');
+    svg.querySelectorAll(`.fo[data-a="${a}"]`).forEach(e=>e.style.display=on?'inline':'');
     svg.querySelectorAll(`.cap-dot[data-a="${a}"]`).forEach(e=>e.style.display=on?'none':'');
   };
   return {
     // Show places already used: tinted and labelled, and they cannot be picked again.
-    // With flags on, a used place shows its flag and loses its capital dot and label.
+    // With flags on, a used place shows its flag (or emblem) and loses its capital dot and label.
     setDone(done,flags=false){
       clearAll();blocked=new Set(Object.keys(done));
       for(const [k,ok] of Object.entries(done)){
-        if(isState&&flags)showFlag(k,true);
-        else{mark(k,ok?'done-ok':'done-bad');label(k)}
+        mark(k,ok?'done-ok':'done-bad');
+        if(!isCity&&flags)showFlag(k,true);else label(k);
       }
       if(current&&blocked.has(current))select(null);
     },
     reveal(target,picked,flags=false){
       locked=true;end();mark(picked,'sel',false);
       mark(target,'done-ok',false);mark(target,'done-bad',false);
-      if(isState)showFlag(target,false);
+      if(!isCity)showFlag(target,false);
       if(picked!==target){mark(picked,'bad');label(picked)}
       mark(target,'ok');
-      if(isState&&flags){showFlag(target,true);unlabel(target)}else label(target);
+      if(!isCity&&flags){showFlag(target,true);unlabel(target)}else label(target);
     },
     reset(){locked=false;current=null;clearAll();blocked=new Set()}
   };
@@ -232,41 +278,49 @@ function createMap(host,onPick,mode='state'){
 /* ---------- screens ---------- */
 function screen(cls,html){loupe.hidden=true;$('#viewer')?.remove();document.documentElement.classList.toggle('at-home',cls==='home');app.innerHTML=`<div class="screen ${cls}">${html}</div>`;return app.firstChild}
 const GO_IDLE='Slide on the map to pick';
-const verdict=(ok,s,button)=>`<div class="verdict ${ok?'':'no'}">${flag(s)}${plate(s)}<div><b>${ok?'Correct!':`That's ${s.n}`}</b>${s.a} · ${s.cap}</div><button>${button}</button></div>`;
+const verdict=(ok,s,button)=>`<div class="verdict ${s.plate?'':'plain'} ${ok?'':'no'}">${flag(s)}${plate(s)}<div><b>${ok?'Correct!':`That's ${s.n}`}</b>${s.a}${s.cap?' · '+s.cap:''}</div><button>${button}</button></div>`;
 const cityVerdict=(ok,c,button)=>`<div class="verdict plain ${ok?'':'no'}"><div><b>${ok?'Correct!':`That's ${c.n}`}</b>${BY[c.st].n}</div><button>${button}</button></div>`;
 const cityKind=c=>c.kind==='national'?`National capital, in the ${BY[c.st].n}`:c.kind==='state'?`Capital of ${BY[c.st].n}`:`City in ${BY[c.st].n}`;
 const cityCard=(c,shown)=>shown
-  ?`<section class="card citycard"><h2>${c.n}<span class="abbr">${c.st}</span></h2><p class="facts"><b>${cityKind(c)}</b><span>${c.note}</span></p></section>`
+  ?`<section class="card citycard${c.flag?' has-flag':''}">${c.flag?`<img class="cflag" data-zoom="city:${c.n}" src="${cityFlagFile(c)}" alt="Flag of ${c.n}" draggable="false">`:''}<div class="ctext"><h2>${c.n}<span class="abbr">${c.st}</span></h2><p class="facts"><b>${cityKind(c)}</b><span>${c.note}</span><span class="pop">${popLine(c)}</span></p></div></section>`
   :`<section class="card citycard"><p class="ask">Slide on the map to find</p><h2 class="big-name">${c.n}</h2></section>`;
 
+const NSET=MAINS.filter(s=>s.quiz),QSET=STATES.filter(s=>s.quiz);          // nickname quiz: 8 states and territories; flag and capital: the 11 with a flag
+const MODE_SET={nick:NSET,flag:QSET,cap:QSET};
 const QUIZ={
-  abbr:{title:'Abbreviation',ask:'Which state or territory has this abbreviation?',clue:s=>`<p class="clue-text">${s.a}</p>`},
+  nick:{title:'Nickname',ask:'Which state or territory has this nickname?',clue:(s,g)=>`<p class="clue-text">${g.clue}</p>`},
   flag:{title:'Flag',ask:'Whose flag is this?',clue:s=>flag(s,true)},
   cap:{title:'Capital',ask:'Which state or territory has this capital?',clue:s=>`<p class="clue-text">${s.cap}</p>`}
 };
 const ICON={
-  abbr:'<svg viewBox="0 0 40 32"><rect x="2" y="5" width="36" height="22" rx="4" fill="#012169"/><text x="20" y="21.5" text-anchor="middle" font-family="Overpass,system-ui,sans-serif" font-weight="900" font-size="14" fill="#fff" letter-spacing=".5">NSW</text></svg>',
+  nick:'<svg viewBox="0 0 40 32"><path d="M4 3h32a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H18l-9 7v-7H4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" fill="#c8323c"/><path d="m20 6 2.3 5 5.5.6-4.1 3.7 1.2 5.4-4.9-2.8-4.9 2.8 1.2-5.4-4.1-3.7 5.5-.6Z" fill="#fff"/></svg>',
   flag:'<svg viewBox="0 0 40 32"><path d="M5 2v29" stroke="#5b4a32" stroke-width="3" stroke-linecap="round"/><path d="M7 4q8-4 16 0t15 0v17q-7 4-15 0t-16 0Z" fill="#012169"/><path d="M12 8l1 2.4 2.5.3-1.9 1.7.5 2.5-2.1-1.3-2.1 1.3.5-2.5-1.9-1.7 2.5-.3Z" fill="#fff"/><circle cx="29" cy="9" r="1.3" fill="#fff"/><circle cx="26" cy="14" r="1.3" fill="#fff"/><circle cx="32" cy="14.5" r="1.3" fill="#fff"/></svg>',
   cap:'<svg viewBox="0 0 40 32"><path d="M20 1v4" stroke="#0f6b4c" stroke-width="2"/><path d="M11 17q0-12 9-12t9 12Z" fill="#0f6b4c"/><path d="M8 17h24v4H8Zm2 5h3v6h-3Zm6 0h3v6h-3Zm6 0h3v6h-3Zm5 0h3v6h-3ZM4 28h32v3H4Z" fill="#0f6b4c"/></svg>'
 };
-const bestKey={state:'state',city:'city'};
+// Three map games. State = the 6 states plus NT, ACT and Jervis Bay; City = 18 cities; Ext. Territory = the external territories and Lord Howe Island.
+const GAME={
+  state:{key:'g1',ids:()=>MAINS.map(s=>s.a),get:id=>BY[id]},
+  city:{key:'g2',ids:()=>CITIES.map(c=>c.n),get:id=>CITY[id]},
+  ext:{key:'g3',ids:()=>EXTS.map(s=>s.a),get:id=>BY[id]}
+};
+const savedGame=mode=>{const g=store.get(GAME[mode].key),ok=GAME[mode].ids();return g?.results&&g.order.every(id=>ok.includes(id))?g:null};
 function home(){
-  const g1=store.get('g1'),g2=store.get('g2'),best=store.get('best',{});
+  const best=store.get('best',{});
   const standalone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
-  const status=(g,mode,idle,total)=>g?.results?`Resume ${g.i+1}/${g.order.length}`:best[mode]!=null?`Best ${best[mode]}/${total}`:idle;
-  const stamp=m=>{const g=store.get('q.'+m);return `<button class="stamp" data-q="${m}">${ICON[m]}<b>${QUIZ[m].title}</b><em>${g?`${g.i+1}/${QSET.length}`:best[m]!=null?`Best ${best[m]}`:'Play'}</em></button>`};
+  const status=(mode,idle)=>{const g=savedGame(mode),total=GAME[mode].ids().length;return g?`Resume ${g.i+1}/${g.order.length}`:best[mode]!=null?`Best ${best[mode]}/${total}`:idle};
+  const stamp=m=>{const g=store.get('q.'+m);return `<button class="stamp" data-q="${m}">${ICON[m]}<b>${QUIZ[m].title}</b><em>${g?.order?`${g.i+1}/${g.order.length}`:best[m]!=null?`Best ${best[m]}`:'Play'}</em></button>`};
   screen('home',`<div class="menu">
 <section class="sign" aria-label="Map games"><h2><i>AU</i>Map Road Trip</h2><div>
-<button class="exit" id="m1"><b>State</b><em>${status(g1,'state','Random place',STATES.length)}</em></button>
-<button class="exit" id="m2"><b>City</b><em>${status(g2,'city','Random city',CITIES.length)}</em></button></div></section>
+<button class="exit" id="m1"><b>State</b><em>${status('state','Random')}</em></button>
+<button class="exit" id="m2"><b>City</b><em>${status('city','Random')}</em></button>
+<button class="exit" id="m3"><b>Ext. Territory</b><em>${status('ext','Random')}</em></button></div></section>
 <section class="postcard" aria-label="Guess the state or territory"><div><h2>Greetings from…</h2><p>Guess the place from one clue</p>
 <div class="stamps">${Object.keys(QUIZ).map(stamp).join('')}</div></div></section>
 <div class="foot"><button class="cline" id="mh" aria-label="History of statehood"><i></i>Statehood history<b>›</b></button>
 <button class="cline" id="mt" aria-label="Territories"><i></i>Territories<b>›</b></button></div>
 <p class="hint" id="dl"></p>${standalone?'':'<p class="hint install">iPhone: in Safari tap Share, then “Add to Home Screen”.</p>'}</div>`);
   progress();fitScene();dragMenu($('.menu'));
-  $('#m1').onclick=()=>{const g=store.get('g1');g?.results?play('state',g):newGame('state')};
-  $('#m2').onclick=()=>{const g=store.get('g2');g?.results?play('city',g):newGame('city')};
+  for(const [id,mode] of [['m1','state'],['m2','city'],['m3','ext']])$('#'+id).onclick=()=>{const g=savedGame(mode);g?play(mode,g):newGame(mode)};
   $('#mh').onclick=history;$('#mt').onclick=territories;
   app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>quiz(b.dataset.q));
 }
@@ -306,23 +360,23 @@ function dragMenu(menu){
   menu.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
 }
 
-/* ---------- clue quizzes: abbreviation, flag or capital -> state or territory ---------- */
-function options(answer){
-  return shuffle([answer,...shuffle(QSET.map(s=>s.a).filter(a=>a!==answer)).slice(0,3)]);
-}
-const newQuiz=()=>({order:shuffle(QSET.map(s=>s.a)),i:0,score:0,opts:null,wrong:[]});
-function quiz(mode,g=store.get('q.'+mode)??newQuiz()){
+/* ---------- clue quizzes: nickname, flag or capital -> state or territory ---------- */
+const options=(mode,answer)=>shuffle([answer,...shuffle(MODE_SET[mode].map(s=>s.a).filter(a=>a!==answer)).slice(0,3)]);
+const newQuiz=mode=>({order:shuffle(MODE_SET[mode].map(s=>s.a)),i:0,score:0,opts:null,wrong:[],clue:null});
+function quiz(mode,g){
+  g??=store.get('q.'+mode);
+  if(!g?.order||!g.order.every(a=>MODE_SET[mode].some(s=>s.a===a)))g=newQuiz(mode);
   const Q=QUIZ[mode],target=BY[g.order[g.i]],last=g.i===g.order.length-1;
-  if(!g.opts)g.opts=options(target.a);
+  if(!g.opts){g.opts=options(mode,target.a);if(mode==='nick')g.clue=target.nicks[Math.random()*target.nicks.length|0][0]}
   store.set('q.'+mode,g);
   const el=screen('play quiz',`<header><button class="pill" id="back">‹ Home</button><span>${g.i+1} / ${g.order.length}</span><span><button class="pill" id="re" aria-label="Start over">↺</button> <span class="pill" id="score">⭐ ${g.score}</span></span></header>
 <div class="bar"><i style="width:${g.i/g.order.length*100}%"></i></div>
-<div class="body"><section class="card clue q-${mode}"><p class="ask">${Q.ask}</p>${Q.clue(target)}</section>
+<div class="body"><section class="card clue q-${mode}"><p class="ask">${Q.ask}</p>${Q.clue(target,g)}</section>
 <div class="choices">${g.opts.map(a=>`<button class="choice" data-a="${a}"${g.wrong.includes(a)?' disabled':''}>${BY[a].n}</button>`).join('')}</div></div>
 <div class="dock"><button class="big" id="go" disabled>Choose one</button></div>`);
   const go=$('#go');let picked=null;
   $('#back').onclick=home;
-  $('#re').onclick=()=>{if(confirm('Start this round again?'))quiz(mode,newQuiz())};
+  $('#re').onclick=()=>{if(confirm('Start this round again?'))quiz(mode,newQuiz(mode))};
   el.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{
     picked=b.dataset.a;
     el.querySelectorAll('.choice').forEach(c=>c.classList.toggle('on',c===b));
@@ -337,7 +391,7 @@ function quiz(mode,g=store.get('q.'+mode)??newQuiz()){
     }
     const first=!g.wrong.length;
     if(first)g.score++;
-    const next={...g,i:g.i+1,opts:null,wrong:[]};
+    const next={...g,i:g.i+1,opts:null,wrong:[],clue:null};
     store.set('q.'+mode,last?null:next);
     reveal(target,first,g,last,()=>last?quizResult(mode,next):quiz(mode,next));
     confetti(first?90:40);
@@ -346,38 +400,34 @@ function quiz(mode,g=store.get('q.'+mode)??newQuiz()){
 /* everything about the place, including where it is */
 function reveal(s,first,g,last,onward){
   const el=screen('play answer',`<header><button class="pill" id="back">‹ Home</button><span>${first?'✅ Correct!':'👍 Got it'}</span><span class="pill">⭐ ${g.score}</span></header>
-${card(s)}<div class="mapwrap"></div><div class="dock"><button class="big" id="next">${last?'Finish':'Next ›'}</button></div>`);
-  createMap($('.mapwrap',el),()=>{}).reveal(s.a,s.a);
+${card(s,true)}<div class="mapwrap"></div><div class="dock"><button class="big" id="next">${last?'Finish':'Next ›'}</button></div>`);
+  createMap($('.mapwrap',el),()=>{},isExt(s)?'ext':'state').reveal(s.a,s.a);
   $('#back').onclick=home;$('#next').onclick=onward;
 }
 function quizResult(mode,g){
-  const best=store.get('best',{}),record=best[mode]==null||g.score>best[mode],n=QSET.length;
+  const best=store.get('best',{}),record=best[mode]==null||g.score>best[mode],n=g.order.length;
   if(record){best[mode]=g.score;store.set('best',best)}
   screen('',`<header><button class="pill" id="back">‹ Home</button></header><div class="score" style="margin-top:22vh">${g.score}/${n}</div>
 <p class="center">${QUIZ[mode].title} round: right on the first try.${record?' New best! 🎉':''}</p><button class="big" id="again">Play again</button>`);
-  $('#back').onclick=home;$('#again').onclick=()=>quiz(mode,newQuiz());
+  $('#back').onclick=home;$('#again').onclick=()=>quiz(mode,newQuiz(mode));
   if(g.score>=n*.8)confetti(180);
 }
 
-/* ---------- map games: State (left) and City (right), always in random order ---------- */
-const GAME={
-  state:{key:'g1',ids:()=>STATES.map(s=>s.a),get:id=>BY[id]},
-  city:{key:'g2',ids:()=>CITIES.map(c=>c.n),get:id=>CITY[id]}
-};
+/* ---------- map games, always in random order ---------- */
 const newGame=(mode,order=shuffle(GAME[mode].ids()),practice=false)=>play(mode,{order,i:0,score:0,streak:0,missed:[],results:{},practice});
 function play(mode,g){
-  const C=GAME[mode],isState=mode==='state';
+  const C=GAME[mode],isCity=mode==='city';
   store.set(C.key,g);
   const el=screen('play',`<header><button class="pill" id="back">‹ Home</button><span id="count"></span><span><button class="pill" id="re" aria-label="Start over">↺</button> <span class="pill" id="score"></span></span></header>
 <div class="bar"><i></i></div><section class="card"></section>
-<div class="tracks"><button class="track" id="track" role="switch"><span>Mark asked</span><i></i></button>${isState?'<button class="track" id="flagsw" role="switch"><span>Show flags</span><i></i></button>':''}</div>
+<div class="tracks"><button class="track" id="track" role="switch"><span>Mark asked</span><i></i></button>${isCity?'':'<button class="track" id="flagsw" role="switch"><span>Show flags</span><i></i></button>'}</div>
 <div class="mapwrap"></div><div class="dock"><button class="big" id="go" disabled></button></div>`);
-  let picked=null,target,map,answered=false,track=store.get('track',true),flags=isState&&store.get('flags',false);
+  let picked=null,target,map,answered=false,track=store.get('track',true),flags=!isCity&&store.get('flags',false);
   const go=$('#go');
   const showTracked=()=>{if(!answered)map.setDone(track?g.results:{},flags)};
   function ask(){
     target=C.get(g.order[g.i]);picked=null;answered=false;
-    $('.card',el).outerHTML=isState?card(target):cityCard(target,false);
+    $('.card',el).outerHTML=isCity?cityCard(target,false):card(target,false);
     $('.verdict',el)?.remove();
     go.hidden=false;go.disabled=true;go.textContent=GO_IDLE;
     map??=createMap($('.mapwrap',el),k=>{picked=k;go.disabled=!k;go.textContent=k?'Confirm':GO_IDLE},mode);
@@ -390,30 +440,30 @@ function play(mode,g){
   }
   const sw=$('#track');sw.setAttribute('aria-checked',track);
   sw.onclick=()=>{track=!track;store.set('track',track);sw.setAttribute('aria-checked',track);showTracked()};
-  if(isState){const fsw=$('#flagsw');fsw.setAttribute('aria-checked',flags);
+  if(!isCity){const fsw=$('#flagsw');fsw.setAttribute('aria-checked',flags);
     fsw.onclick=()=>{flags=!flags;store.set('flags',flags);fsw.setAttribute('aria-checked',flags);showTracked()}}
   $('#back').onclick=home;
   $('#re').onclick=()=>{if(confirm('Start this round again?'))newGame(mode)};
   go.onclick=()=>{
     if(!picked)return;
-    const id=isState?target.a:target.n,ok=picked===id,p=C.get(picked),last=g.i===g.order.length-1;
+    const id=isCity?target.n:target.a,ok=picked===id,p=C.get(picked),last=g.i===g.order.length-1;
     answered=true;map.reveal(id,picked,flags);
     g.results[id]=ok;
     if(ok){g.score++;g.streak++;confetti(g.streak>4?160:70)}else{g.streak=0;g.missed.push(id)}
     head();
     store.set(C.key,last?null:{...g,i:g.i+1});
-    if(!isState)$('.card',el).outerHTML=cityCard(target,true);
+    $('.card',el).outerHTML=isCity?cityCard(target,true):card(target,true);     // the full text appears only now
     go.hidden=true;
-    go.insertAdjacentHTML('afterend',(isState?verdict:cityVerdict)(ok,p,last?'Finish':'Next ›'));
+    go.insertAdjacentHTML('afterend',(isCity?cityVerdict:verdict)(ok,p,last?'Finish':'Next ›'));
     $('.verdict button',el).onclick=()=>{if(last)return result(mode,g);g.i++;ask()};
   };
   ask();
 }
 function result(mode,g){
-  const isState=mode==='state',C=GAME[mode],n=g.order.length,best=store.get('best',{});
+  const isCity=mode==='city',n=g.order.length,best=store.get('best',{});
   const record=!g.practice&&(best[mode]==null||g.score>best[mode]);
   if(record){best[mode]=g.score;store.set('best',best)}
-  const missed=g.missed.map(id=>isState?row(BY[id],'','no'):`<div class="row no"><span class="info"><b>${id}</b><span class="abbr">${CITY[id].st}</span><br>${cityKind(CITY[id])}</span></div>`).join('');
+  const missed=g.missed.map(id=>isCity?`<div class="row no"><span class="info"><b>${id}</b><span class="abbr">${CITY[id].st}</span><br>${cityKind(CITY[id])}</span></div>`:row(BY[id],'','no')).join('');
   screen('list',`<header><button class="pill" id="back">‹ Home</button></header><div class="score">${g.score}/${n}</div>
 <p class="center">${g.score===n?'Perfect round! 🏆':record?'New best! 🎉':'Good effort. Keep going!'}</p>
 <div class="scroll">${missed?'<p class="sub">Missed</p>'+missed:''}</div>
@@ -425,13 +475,13 @@ ${missed?'<button class="big alt" id="prac">Practice missed</button>':''}<button
 }
 
 /* ---------- statehood history ---------- */
-const JOIN_ORDER=['NSW','VIC','QLD','SA','WA','TAS','NT','ACT','NF','JBT','CC','CX'];
+const JOIN_ORDER=['NSW','VIC','QLD','SA','WA','TAS','NT','ACT','NF','JBT','AAT','ACI','HIMI','CC','CX','CSI','LHI'];
 function history(){
   const el=screen('info',`<header><button class="pill" id="back">‹ Home</button><span>Statehood history</span><span class="pill" aria-hidden="true" style="visibility:hidden">‹ Home</span></header>
 <div class="scroll pages">
 <section class="hcard"><h3>Federation, 1 January 1901</h3><p>Six British colonies joined together as the Commonwealth of Australia. They became <b>states</b> on the same day: New South Wales, Victoria, Queensland, South Australia, Western Australia and Tasmania. Land that the Commonwealth later took over became <b>territories</b>.</p></section>
-<section class="hcard"><h3>When each one joined</h3><ol class="when">${JOIN_ORDER.map(a=>{const s=BY[a];return `<li><span class="dotk ${s.kind}"></span><b>${s.since}</b><span>${s.n}<em>${KIND_NAME[s.kind]}</em></span></li>`}).join('')}</ol></section>
-${JOIN_ORDER.map(a=>{const s=BY[a];return `<section class="hcard"><div class="hhead">${flag(s)}<div><h3>${s.n}</h3><p class="mini">${KIND_NAME[s.kind]} · ${s.since}</p></div></div><p>${s.how}</p>
+<section class="hcard"><h3>When each one joined</h3><ol class="when">${JOIN_ORDER.map(a=>{const s=BY[a];return `<li><span class="dotk ${s.kind}"></span><b>${s.since}</b><span>${s.n}<em>${kindName(s)}</em></span></li>`}).join('')}</ol></section>
+${JOIN_ORDER.map(a=>{const s=BY[a];return `<section class="hcard"><div class="hhead">${flag(s)}<div><h3>${s.n}</h3><p class="mini">${kindName(s)} · ${s.since}</p></div></div><p>${s.how}</p>
 <ol class="hist">${s.hist.map(([y,t])=>`<li><b>${y}</b><span>${t}</span></li>`).join('')}</ol></section>`}).join('')}
 </div>`);
   $('#back',el).onclick=home;
@@ -443,18 +493,17 @@ function territories(){
 <div class="scroll pages">
 <section class="hcard"><div class="tmap">${mapSVG('info')}</div>
 <div class="legend"><span><i class="k-state"></i>State</span><span><i class="k-territory"></i>Internal territory</span><span><i class="k-external"></i>External territory</span><span><span class="stark">★</span>National capital</span></div>
-<p class="mini">External territories are drawn in boxes, not to scale or position. The close-up shows Canberra and Jervis Bay.</p></section>
+<p class="mini">External territories are drawn in boxes, enlarged, not to scale or position. The close-up shows Canberra and Jervis Bay.</p></section>
 <section class="hcard"><h3>Internal territories</h3><p>Part of the Australian mainland, but not states. The <b>Northern Territory</b> and the <b>Australian Capital Territory</b> have their own parliaments. <b>Jervis Bay Territory</b> is a small piece of coast belonging to the national capital, run directly by the federal government.</p></section>
 ${['NT','ACT','JBT'].map(a=>row(BY[a])).join('')}
-<section class="hcard"><h3>External territories</h3><p>Islands outside the mainland that Australia governs. Three of them are inhabited and have flags and plates; the Australian Antarctic Territory and the other uninhabited ones are listed below.</p></section>
-${['NF','CX','CC'].map(a=>row(BY[a])).join('')}
-<section class="hcard"><h3>Other external territories</h3>${OTHER_TERRITORIES.map(t=>`<div class="oth"><b>${t.n}</b><span class="mini">${t.where} · since ${t.since}</span><p>${t.text}</p></div>`).join('')}</section>
+<section class="hcard"><h3>External territories</h3><p>Islands and land outside the mainland that Australia governs. Lord Howe Island is not a territory (it belongs to New South Wales) but sits out in the Tasman Sea, so it is shown here too.</p></section>
+${['NF','CX','CC','HIMI','ACI','CSI','AAT','LHI'].map(a=>row(BY[a])).join('')}
 </div>`);
   const svg=$('#infomap',el);
-  const [ml,il]=svg.querySelectorAll('.labels');
+  const ml=$('.labels',svg),il=$('.ilabels',svg);
   for(const s of STATES){const [m,i]=stateLabel(s.a,true);ml.insertAdjacentHTML('beforeend',m);il.insertAdjacentHTML('beforeend',i)}
   const [,i]=cityLabel('Canberra');il.insertAdjacentHTML('beforeend',i);
-  const cc=CITY.Canberra,cp=mapIn(cc.p);
+  const cc=CITY.Canberra,cp=mapIn('SE',cc.p);
   il.insertAdjacentHTML('beforeend',`<polygon class="cd star on" points="${starPts(cp[0],cp[1],11)}"/>`);
   ml.insertAdjacentHTML('beforeend',`<polygon class="cd star on" points="${starPts(cc.p[0],cc.p[1],6)}"/>`);
   $('#back',el).onclick=home;
