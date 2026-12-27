@@ -20,13 +20,7 @@ async function warm(){
 }
 function progress(){const el=$('#dl');if(el)el.textContent=PICS.ready<PICS.total?`Loading pictures ${PICS.ready}/${PICS.total}…`:''}
 
-// Official names as tags; former official ones, then informal ones, each on a quieter line.
-const nickHTML=s=>{
-  const of=tag=>s.nicks.filter(n=>(n[1]||'')===tag).map(n=>n[0]);
-  const line=(label,names)=>names.length?`<span class="was">${label} ${names.map(n=>`<span>${n.replace(/^The /,'')}</span>`).join(', ')}</span>`:'';
-  const now=of('').map(n=>`<span>${n}</span>`).join('');
-  return (now?`<span class="nicks">${now}</span>`:'')+line('Formerly',of('historic'))+line('Informal:',of('informal'));
-};
+const nickHTML=s=>`<span class="nicks">${s.nicks.map(([n])=>`<span>${n}</span>`).join('')}</span>`;
 const SINCE={state:'State since',territory:'Territory since',external:'Australian since'};
 const KIND_NAME={state:'State',territory:'Internal territory',external:'External territory'};
 const kindName=s=>s.kindname||KIND_NAME[s.kind];

@@ -2,7 +2,7 @@
 
 ENTITIES = [
  dict(a='NSW', n='New South Wales', kind='state', quiz=True, flag='NSW',
-      nick='The Premier State · The First State · Ma State', nicks=[['The Premier State', 'historic'], ['The First State', 'historic'], ['Ma State', 'informal']],
+      nick='The First State · The Premier State', nicks=[['The First State', ''], ['The Premier State', '']],
       cap='Sydney', since='1 Jan 1901', how='State since Federation. Australia’s oldest colony, founded 26 Jan 1788 and once covering the whole eastern half of the continent.',
       hist=[['1788', 'The First Fleet reaches Sydney Cove on 26 January. New South Wales begins as a British penal colony covering the eastern half of the continent.'],
             ['1825–1859', 'Land is split off: Van Diemen’s Land (Tasmania) in 1825, Victoria in 1851 and Queensland in 1859.'],
@@ -11,7 +11,7 @@ ENTITIES = [
             ['1911–1915', 'Gives up land for the national capital (the ACT, 1911) and for a seaport (Jervis Bay, 1915).']],
       plate=dict(bg='#f6cf12', fg='#111', serial='DK·42·XY', legend='NEW SOUTH WALES', fmt='Standard: black on yellow', trend='nsw')),
  dict(a='VIC', n='Victoria', kind='state', quiz=True, flag='VIC',
-      nick='The Education State · The Garden State · Cabbage Garden', nicks=[['The Education State', ''], ['The Garden State', 'historic'], ['Cabbage Garden', 'informal']],
+      nick='The Garden State · The Education State', nicks=[['The Garden State', ''], ['The Education State', '']],
       cap='Melbourne', since='1 Jan 1901', how='State since Federation. Split from New South Wales on 1 Jul 1851, named for Queen Victoria.',
       hist=[['1835', 'Settlers cross Bass Strait from Van Diemen’s Land and found Melbourne on the Yarra, in the Port Phillip District of New South Wales.'],
             ['1 Jul 1851', 'Separates from New South Wales as the colony of Victoria. Gold is found the same year and the rush begins.'],
@@ -20,7 +20,7 @@ ENTITIES = [
             ['1901–1927', 'Melbourne is the temporary seat of the federal government while Canberra is built.']],
       plate=dict(bg='#fff', fg='#1b4a9c', serial='2GK·4AB', legend='VICTORIA – THE EDUCATION STATE', fmt='Standard: blue on silver-white, with the VIC logo', trend='vic')),
  dict(a='QLD', n='Queensland', kind='state', quiz=True, flag='QLD',
-      nick='The Sunshine State · The Smart State · Banana Land', nicks=[['The Sunshine State', ''], ['The Smart State', 'historic'], ['Banana Land', 'informal']],
+      nick='The Sunshine State', nicks=[['The Sunshine State', '']],
       cap='Brisbane', since='1 Jan 1901', how='State since Federation. Split from New South Wales on 6 Jun 1859 and given its own government straight away.',
       hist=[['1824–25', 'A penal settlement is set up at Moreton Bay, first at Redcliffe and then on the Brisbane River.'],
             ['1842', 'Convict days end and free settlers are allowed in.'],
@@ -29,7 +29,7 @@ ENTITIES = [
             ['1922', 'Abolishes its upper house. It is the only state with a single-chamber parliament.']],
       plate=dict(bg='#fff', fg='#7d1d2d', serial='482·RQ7', legend='QUEENSLAND – SUNSHINE STATE', fmt='Standard: maroon on white', trend='qld')),
  dict(a='SA', n='South Australia', kind='state', quiz=True, flag='SA',
-      nick='The Festival State · Crowland', nicks=[['The Festival State', 'historic'], ['Crowland', 'informal']],
+      nick='The Festival State · The Wine State', nicks=[['The Festival State', ''], ['The Wine State', '']],
       cap='Adelaide', since='1 Jan 1901', how='State since Federation. Founded in 1836 as a planned colony of free settlers, with no convicts.',
       hist=[['28 Dec 1836', 'The Province of South Australia is proclaimed at Glenelg. Unlike most colonies it is settled by free colonists, not convicts.'],
             ['1856', 'Responsible government.'],
@@ -38,7 +38,7 @@ ENTITIES = [
             ['1911', 'Hands the Northern Territory over to the Commonwealth.']],
       plate=dict(bg='#fff', fg='#111', serial='S428·DKP', legend='SOUTH AUSTRALIA', fmt='Standard: black on white', trend='sa')),
  dict(a='WA', n='Western Australia', kind='state', quiz=True, flag='WA',
-      nick='The Golden State · The State of Excitement · The Wildflower State · Sandgroperland', nicks=[['The Golden State', 'historic'], ['The State of Excitement', 'historic'], ['The Wildflower State', 'informal'], ['Sandgroperland', 'informal']],
+      nick='The Golden State · The Wildflower State · The State of Excitement', nicks=[['The Golden State', ''], ['The Wildflower State', ''], ['The State of Excitement', '']],
       cap='Perth', since='1 Jan 1901', how='State since Federation. Settled in 1829 as the Swan River Colony and the biggest state by far, a third of the continent.',
       hist=[['1826', 'A small military outpost is set up at King George Sound (Albany).'],
             ['1829', 'The Swan River Colony is founded and Perth is established.'],
@@ -48,7 +48,7 @@ ENTITIES = [
             ['1933', 'Two out of three voters back leaving the federation in a referendum. London refuses to act on it.']],
       plate=dict(bg='#fff', fg='#1b4a9c', serial='1JEB·123', legend='WESTERN AUSTRALIA', fmt='Standard: blue on white, with a blue top band and the sun logo', trend='wa')),
  dict(a='TAS', n='Tasmania', kind='state', quiz=True, flag='TAS',
-      nick='The Holiday Isle · Your Natural State · Tassie · The Apple Isle', nicks=[['The Holiday Isle', 'historic'], ['Your Natural State', 'historic'], ['Tassie', 'informal'], ['The Apple Isle', 'informal']],
+      nick='Tassie · The Apple Isle · The Holiday Isle', nicks=[['Tassie', ''], ['The Apple Isle', ''], ['The Holiday Isle', '']],
       cap='Hobart', since='1 Jan 1901', how='State since Federation. Settled in 1803 as Van Diemen’s Land and made a separate colony in 1825.',
       hist=[['1803–04', 'Britain settles Van Diemen’s Land: first at Risdon Cove, then at Hobart, which becomes Australia’s second-oldest city.'],
             ['3 Dec 1825', 'Becomes a colony in its own right, separate from New South Wales.'],
@@ -56,7 +56,7 @@ ENTITIES = [
             ['1 Jan 1901', 'Becomes a state, and the only one that is an island.']],
       plate=dict(bg='#fff', fg='#1b4a9c', serial='N 42 KP', legend='Tasmania – Explore the possibilities.', fmt='Standard: blue on white, with the “Explore the possibilities” logo', trend='tas')),
  dict(a='NT', n='Northern Territory', kind='territory', quiz=True, flag='NT',
-      nick='Outback Australia · Nature Territory · The Territory · The Top End', nicks=[['Outback Australia', ''], ['Nature Territory', 'historic'], ['The Territory', 'informal'], ['The Top End', 'informal']],
+      nick='The Territory · The T · The NT', nicks=[['The Territory', ''], ['The T', ''], ['The NT', '']],
       cap='Darwin', since='1 Jan 1911', how='Internal territory. Run by South Australia from 1863, taken over by the Commonwealth on 1 Jan 1911 and self-governing since 1 Jul 1978.',
       hist=[['1824–1869', 'Several British outposts on the north coast fail. Palmerston (now Darwin) is founded in 1869.'],
             ['1863', 'Placed under the control of South Australia.'],
@@ -65,7 +65,7 @@ ENTITIES = [
             ['1 Jul 1978', 'Self-government. It has its own parliament and chief minister but is still a territory, not a state.']],
       plate=dict(bg='#fff', fg='#c4601a', serial='CG·72·AA', legend='N.T OUTBACK AUSTRALIA', fmt='Standard: red on white, “Outback Australia”', trend='nt')),
  dict(a='ACT', n='Australian Capital Territory', kind='territory', quiz=True, flag='ACT',
-      nick='The Bush Capital · The Nation’s Capital · Heart of the Nation', nicks=[['The Bush Capital', ''], ['The Nation’s Capital', ''], ['Heart of the Nation', 'historic']],
+      nick='Capital Territory', nicks=[['Capital Territory', '']],
       cap='Canberra', cap_note='national capital', since='1 Jan 1911', how='Internal territory, cut out of New South Wales for the national capital. Transferred on 1 Jan 1911, self-governing since 11 May 1989.',
       hist=[['1908', 'Parliament picks the Yass–Canberra district for the new national capital.'],
             ['1 Jan 1911', 'The land passes from New South Wales to the Commonwealth as the Federal Capital Territory.'],
@@ -128,7 +128,7 @@ CITIES = [
 
 
 # ---- additions ---------------------------------------------------------------------------------------
-# Nickname tags: '' official now, 'historic' once used by government, 'informal' no official use found.
+# State and territory nicknames are the ones in each Wikipedia infobox.
 # Population: ABS estimated resident population at 30 Jun 2025 (rounded to the nearest thousand by the source) for states;
 # 2021 census for the small territories.
 POP = {
