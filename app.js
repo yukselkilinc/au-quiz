@@ -20,10 +20,12 @@ async function warm(){
 }
 function progress(){const el=$('#dl');if(el)el.textContent=PICS.ready<PICS.total?`Loading pictures ${PICS.ready}/${PICS.total}…`:''}
 
-// Current names as tags; old ones share one quiet line underneath.
+// Official names as tags; former official ones, then informal ones, each on a quieter line.
 const nickHTML=s=>{
-  const old=s.nicks.filter(n=>n[1]==='historic').map(n=>n[0]);
-  return `<span class="nicks">${s.nicks.filter(n=>n[1]!=='historic').map(n=>`<span>${n[0]}</span>`).join('')}</span>${old.length?`<span class="was">Formerly ${old.map(n=>`<span>${n.replace(/^The /,'')}</span>`).join(', ')}</span>`:''}`;
+  const of=tag=>s.nicks.filter(n=>(n[1]||'')===tag).map(n=>n[0]);
+  const line=(label,names)=>names.length?`<span class="was">${label} ${names.map(n=>`<span>${n.replace(/^The /,'')}</span>`).join(', ')}</span>`:'';
+  const now=of('').map(n=>`<span>${n}</span>`).join('');
+  return (now?`<span class="nicks">${now}</span>`:'')+line('Formerly',of('historic'))+line('Informal:',of('informal'));
 };
 const SINCE={state:'State since',territory:'Territory since',external:'Australian since'};
 const KIND_NAME={state:'State',territory:'Internal territory',external:'External territory'};
