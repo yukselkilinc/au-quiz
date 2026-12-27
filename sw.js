@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever any file changes; bump IMAGES only when pictures change.
-const VERSION='au-quiz-v11',IMAGES='au-quiz-img-6';
+const VERSION='au-quiz-v12',IMAGES='au-quiz-img-6';
 const ABBR='NSW VIC QLD SA WA TAS NT ACT JBT'.split(' ');
 const CITYFLAGS=['Melbourne.webp','Brisbane.webp','Adelaide.webp','Perth.svg','Sydney.webp','Cairns.webp','Canberra.svg','Hobart.webp'];
 const FLAGS='NSW VIC QLD SA WA TAS NT ACT NF CX CC'.split(' ');

@@ -20,7 +20,11 @@ async function warm(){
 }
 function progress(){const el=$('#dl');if(el)el.textContent=PICS.ready<PICS.total?`Loading pictures ${PICS.ready}/${PICS.total}…`:''}
 
-const nickText=s=>s.nicks.map(([n,t])=>t==='historic'?`${n} (historic)`:t==='people'?`${n} (residents)`:n).join(' · ');
+// Current names as tags; old ones share one quiet line underneath.
+const nickHTML=s=>{
+  const old=s.nicks.filter(n=>n[1]==='historic').map(n=>n[0]);
+  return `<span class="nicks">${s.nicks.filter(n=>n[1]!=='historic').map(n=>`<span>${n[0]}</span>`).join('')}</span>${old.length?`<span class="was">Formerly ${old.map(n=>`<span>${n.replace(/^The /,'')}</span>`).join(', ')}</span>`:''}`;
+};
 const SINCE={state:'State since',territory:'Territory since',external:'Australian since'};
 const KIND_NAME={state:'State',territory:'Internal territory',external:'External territory'};
 const kindName=s=>s.kindname||KIND_NAME[s.kind];
@@ -31,10 +35,10 @@ const plate=s=>s.plate?`<img class="plate" data-zoom="${s.a}" data-kind="plate" 
 const capLine=s=>[s.cap?`Capital <b>${s.cap}</b>${s.cap_note?` (${s.cap_note})`:''}`:'',`${s.sincelabel||SINCE[s.kind]} <b>${s.since}</b>`].filter(Boolean).join(' · ');
 // The long text and the population only appear once the answer is confirmed (full = true).
 const card=(s,full)=>`<section class="card"><div class="art">${flag(s)}${plate(s)}</div>
-<h2>${s.n}<span class="abbr">${s.a}</span><span class="nick">${nickText(s)}</span></h2>
+<h2>${s.n}<span class="abbr">${s.a}</span></h2>${nickHTML(s)}
 <p class="facts">${capLine(s)}${full?`<span>${s.how}</span><span class="pop">${popLine(s)}</span>`:''}</p></section>`;
 const row=(s,extra='',cls='',tag='div')=>`<${tag} class="row ${cls}" data-a="${s.a}"><span class="art">${flag(s)}${plate(s)}</span>
-<span class="info"><b>${s.n}</b><span class="abbr">${s.a}</span> ${nickText(s)}<br>${capLine(s)}<br>${s.how}<br>${popLine(s)}${extra}</span></${tag}>`;
+<span class="info"><b>${s.n}</b><span class="abbr">${s.a}</span>${nickHTML(s)}${capLine(s)}<br>${s.how}<br>${popLine(s)}${extra}</span></${tag}>`;
 
 /* tap a flag or plate to see it large */
 document.addEventListener('click',e=>{
